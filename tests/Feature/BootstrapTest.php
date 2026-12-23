@@ -45,7 +45,10 @@ class BootstrapTest extends TestCase
 
         $this->assertFalse($user->canUseWorkspace());
         $this->get('/admin/login')->assertForbidden();
-        $this->post('/admin/login', ['email' => 'fixture@example.test', 'password' => 'FixturePassword12'])->assertForbidden();
+        $this->post('/admin/login', ['email' => 'fixture@example.test', 'password' => 'FixturePassword12'])->assertStatus(419);
+        $this->withSession(['_token' => 'csrf-test'])->post('/admin/login', [
+            '_token' => 'csrf-test', 'email' => 'fixture@example.test', 'password' => 'FixturePassword12',
+        ])->assertForbidden();
     }
 
     public function test_evidence_disk_is_private(): void
