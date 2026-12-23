@@ -31,6 +31,8 @@ class ProposalWorkflow
         private PlanningCatalog $catalog,
         private ProposalSnapshot $snapshots,
         private ProposalArtifacts $artifacts,
+        private ProposalAddendum $addenda,
+        private ProposalVersionCopy $copies,
         private AuditTrail $audit,
     ) {}
 
@@ -83,6 +85,7 @@ class ProposalWorkflow
             }
 
             $version = $this->version($unit, $versionId, $expected, ['DRAFT']);
+            $lineage = $this->addenda->lineage($version, $unit);
             $step = $this->definition($unit);
 
             if (! $step) {
@@ -91,7 +94,8 @@ class ProposalWorkflow
 
             $parentId = $this->parentId($unit);
             $reviewers = $this->eligible($unit, $step->role_id, $parentId, 'plan.review', $actor->id)
-                ->filter(fn (UserRoleAssignment $assignment) => $this->access->allows($assignment->user, $assignment->id, 'plan.decide', $unit->unit_id));
+                ->filter(fn (UserRoleAssignment $assignment) => $this->access->allows($assignment->user, $assignment->id, 'plan.decide', $unit->unit_id)
+                    && (! $lineage || $assignment->user_id !== $lineage['request']->requested_by));
 
             if ($reviewers->isEmpty()) {
                 $this->reject('Belum ada Dekan dengan mandat review dan keputusan yang sah serta berbeda dari pengaju.');
@@ -136,6 +140,7 @@ class ProposalWorkflow
                 default => [],
             };
             $version = $this->version($unit, $versionId, $expected, $allowed);
+            $this->addenda->lineage($version, $unit);
             $step = DB::table('document_review_steps')->where('document_version_id', $version->id)->where('status', 'ACTIVE')->lockForUpdate()->first();
 
             if (! $step || ! $this->mayReview($actor, $context, $unit, $version, $step, $permission)) {
@@ -220,6 +225,7 @@ class ProposalWorkflow
     private function renderVersion(User $actor, int $context, UnitPeriod $unit, int $versionId, int $expected): stdClass
     {
         $version = $this->version($unit, $versionId, $expected, ['IN_REVIEW']);
+        $this->addenda->lineage($version, $unit);
         $step = DB::table('document_review_steps')->where('document_version_id', $version->id)->where('status', 'ACTIVE')->lockForUpdate()->first();
 
         if (! $step || ! $this->mayReview($actor, $context, $unit, $version, $step, 'plan.decide')) {
@@ -241,15 +247,28 @@ class ProposalWorkflow
 
         $document = DB::table('documents')->where('id', $version->document_id)->lockForUpdate()->sole();
 
-        if ($document->baseline_version_id !== null || $document->active_version_id !== null
+        $lineage = $this->addenda->lineage($version, $unit);
+        $baselineId = $version->id;
+
+        if ($lineage) {
+            $source = $lineage['source'];
+            $this->artifacts->verifiedPair($source, $unit);
+            $baselineId = $document->baseline_version_id;
+
+            // Release the single approved slot first, within the same transaction.
+            // The original baseline pointer and archived bytes are never replaced.
+            $this->transition($source, 'SUPERSEDED');
+            $this->event($unit, $actor, $context, $source, 'SUPERSEDED', 'SUPERSEDED', null,
+                'Digantikan oleh addendum versi '.$version->version_no.' (otorisasi #'.$lineage['request']->id.').', []);
+        } elseif ($document->baseline_version_id !== null || $document->active_version_id !== null
             || DB::table('document_versions')->where('document_id', $document->id)->where('status', 'APPROVED')->exists()) {
-            $this->reject('Penggantian final memerlukan workflow addendum M2c.');
+            $this->reject('Penggantian final memerlukan otorisasi addendum.');
         }
 
         DB::table('document_review_steps')->where('id', $step->id)->update(['status' => 'PASSED']);
         $this->transition($version, 'APPROVED', ['approved_at' => now('UTC')->format('Y-m-d H:i:s.u')]);
         DB::table('documents')->where('id', $document->id)->update([
-            'baseline_version_id' => $version->id,
+            'baseline_version_id' => $baselineId,
             'active_version_id' => $version->id,
             'lock_version' => $document->lock_version + 1,
         ]);
@@ -262,46 +281,22 @@ class ProposalWorkflow
     {
         return $this->guard->withinOpenPeriod($actor, $context, $unitId, 'plan.edit', function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected): int {
             $old = $this->version($unit, $versionId, $expected, ['REVISION_REQUIRED']);
+            $lineage = $this->addenda->lineage($old, $unit);
             $snapshot = $this->snapshots->read($old, $unit);
             $versions = DB::table('document_versions')->where('document_id', $old->document_id);
 
             if ((clone $versions)->max('version_no') !== $old->version_no
-                || (clone $versions)->whereIn('status', ['DRAFT', 'SUBMITTED', 'IN_REVIEW', 'APPROVED'])->exists()) {
+                || (clone $versions)->whereIn('status', ['DRAFT', 'SUBMITTED', 'IN_REVIEW'])->exists()
+                || (! $lineage && (clone $versions)->where('status', 'APPROVED')->exists())) {
                 $this->reject('Sudah ada versi pengganti atau riwayat final.');
             }
 
-            $id = DB::table('document_versions')->insertGetId([
-                'document_id' => $old->document_id, 'parent_version_id' => $old->id,
-                'template_version_id' => $old->template_version_id, 'version_no' => $old->version_no + 1,
-                'version_kind' => 'REVISION', 'status' => 'DRAFT',
-                'reason' => 'Tindak lanjut permintaan revisi versi '.$old->version_no,
-                'narrative_json' => json_encode($snapshot['narrative'], JSON_THROW_ON_ERROR), 'created_by' => $actor->id,
-            ]);
-
-            foreach ($snapshot['programs'] as $program) {
-                $new = DB::table('work_program_versions')->insertGetId([
-                    'document_version_id' => $id,
-                    ...collect((array) $program)->only(['proposal_document_id', 'work_program_id', 'category_id', 'title', 'background', 'objective', 'priority', 'planned_output', 'support_needed', 'disposition'])->all(),
-                ]);
-
-                foreach ([
-                    'program_schedules' => ['start_date', 'end_date', 'description'],
-                    'program_targets' => ['label', 'target_value', 'unit', 'target_text'],
-                    'program_participants' => ['participant_unit_period_id', 'planned_contribution', 'can_input_contribution'],
-                    'program_pic_assignments' => ['user_id', 'participant_unit_period_id', 'responsibility'],
-                ] as $table => $fields) {
-                    $key = match ($table) {
-                        'program_schedules' => 'schedules',
-                        'program_targets' => 'targets',
-                        'program_participants' => 'participants',
-                        'program_pic_assignments' => 'pics',
-                    };
-
-                    foreach ($program[$key] as $row) {
-                        DB::table($table)->insert(['program_version_id' => $new, ...collect((array) $row)->only($fields)->all()]);
-                    }
-                }
-            }
+            $id = $this->copies->copy(
+                $old, $snapshot, $actor, $old->version_no + 1,
+                $lineage ? 'ADDENDUM' : 'REVISION',
+                'Tindak lanjut permintaan revisi versi '.$old->version_no,
+                $lineage ? $lineage['request']->id : null,
+            );
 
             $newVersion = DB::table('document_versions')->find($id);
             $this->event($unit, $actor, $context, $newVersion, 'REVISION_CREATED', 'DRAFT', null, null, []);
@@ -336,6 +331,7 @@ class ProposalWorkflow
             && $unit->parent?->unit_id === $step->reviewer_unit_id
             && $unit->unit->parentAt(now('UTC'))?->id === $step->reviewer_unit_id
             && $step->separate_requester && $version->submitted_by !== $actor->id
+            && ($version->addendum_request_id === null || ! DB::table('authorization_requests')->where('id', $version->addendum_request_id)->where('requested_by', $actor->id)->exists())
             && $this->periods->units($actor, $context, $unit->academicPeriod, $permission)->contains('id', $unit->id);
     }
 

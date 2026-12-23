@@ -62,4 +62,6 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
     Route::post('/review/notifications/{notification}/open', [ProposalReviewController::class, 'notification'])->whereNumber('notification')->name('review.notification');
     Route::post('/review/{unitPeriod}/{version}/artifacts', [ProposalReviewController::class, 'prepare'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.prepare');
     Route::get('/review/{unitPeriod}/{version}/artifacts/{format}', [ProposalReviewController::class, 'download'])->whereNumber('unitPeriod')->whereNumber('version')->whereIn('format', ['docx', 'pdf'])->name('review.download');
+    Route::post('/review/{unitPeriod}/{version}/addendum', [ProposalReviewController::class, 'requestAddendum'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.addendum.request');
+    Route::post('/review/{unitPeriod}/{version}/addendum/{authorization}', [ProposalReviewController::class, 'decideAddendum'])->whereNumber('unitPeriod')->whereNumber('version')->whereNumber('authorization')->name('review.addendum.decide');
 });

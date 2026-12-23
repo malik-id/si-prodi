@@ -150,7 +150,8 @@ class PlanningController extends Controller
     public function remove(Request $request, int $unitPeriod, int $version, int $program): RedirectResponse
     {
         $context = $this->context($request);
-        $this->plans->removeProgram($request->user(), $context->id, $unitPeriod, $version, $this->expected($request), $program);
+        $data = $request->validate(['removal_reason' => ['nullable', 'string', 'max:4000']]);
+        $this->plans->removeProgram($request->user(), $context->id, $unitPeriod, $version, $this->expected($request), $program, $data['removal_reason'] ?? null);
 
         return $this->backTo($unitPeriod, 'Program ditandai dikeluarkan dari draft; identitas tetap tersimpan.');
     }

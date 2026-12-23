@@ -12,12 +12,14 @@
     </section>
 @else
     <section class="card">
-        <div class="grid"><div><h3>Dokumen</h3>#{{ $document->id }} · Versi {{ $version->version_no }}</div><div><h3>Status versi</h3>{{ $version->status }}</div><div><h3>Kegiatan dalam draft</h3>{{ $programs->where('disposition','INCLUDED')->count() }}</div><div><h3>Tenggat usulan (WITA)</h3>{{ $unit->academicPeriod->proposal_due_at?->timezone(config('siprodi.display_timezone'))->format('d/m/Y H:i') ?? 'Belum ditetapkan' }}</div></div>
+        <div class="grid"><div><h3>Dokumen</h3>#{{ $document->id }} · Versi {{ $version->version_no }} ({{ $version->version_kind }})</div><div><h3>Status versi</h3>{{ $version->status }}</div><div><h3>Kegiatan disertakan</h3>{{ $programs->where('disposition','INCLUDED')->count() }}</div><div><h3>Tenggat usulan (WITA)</h3>{{ $unit->academicPeriod->proposal_due_at?->timezone(config('siprodi.display_timezone'))->format('d/m/Y H:i') ?? 'Belum ditetapkan' }}</div></div>
         <p class="sub">Pengajuan, review, dan pengesahan internal pilot tersedia; versi final terkunci. Pengesahan wajib melalui pemeriksaan artefak Word dan PDF.</p>
         <a class="button" href="{{ route('workspace.planning.preview', $unit->id) }}">Pratinjau dokumen</a>
         <a class="button" href="{{ route('workspace.review.show', [$unit->id, $version->id]) }}">Pengajuan dan riwayat review</a>
+        @if($document->active_version_id)<p><a href="{{ route('workspace.review.show',[$unit->id,$document->active_version_id]) }}">Rencana aktif yang disahkan / permohonan addendum</a> · <a href="{{ route('workspace.review.show',[$unit->id,$document->baseline_version_id]) }}">Baseline awal</a></p>@endif
         @if($issues)<div class="alert"><strong>Catatan kelengkapan awal</strong><ul>@foreach($issues as $issue)<li>{{ $issue }}</li>@endforeach</ul></div>@elseif($version->status === 'DRAFT')<p class="sub">Pemeriksaan isi dasar terpenuhi; bukan izin pengajuan atau persetujuan.</p>@else<p class="sub">Isi versi terkunci; pratinjau memakai snapshot pengajuan.</p>@endif
     </section>
+    @include('workspace.planning.addendum-summary')
     <section class="card"><h2>Narasi usulan</h2>
         @if($editable)
             <form method="post" action="{{ route('workspace.planning.narrative', [$unit->id, $version->id]) }}">@csrf
@@ -37,11 +39,11 @@
         @if($editable)<a class="button" href="{{ route('workspace.planning.program', $unit->id) }}">Tambah program kerja</a>@endif
         <div class="table-wrap"><table><thead><tr><th>Kode / bidang</th><th>Program kerja</th><th>Prioritas</th><th>Jadwal / target / PIC / peserta</th><th>Disposisi</th><th>Aksi</th></tr></thead><tbody>
             @forelse($programs as $program)
-                <tr><td>{{ $program->code }}<br><span class="sub">{{ $program->category_code }} · {{ $program->category_name }}</span></td><td>{{ $program->title }}</td><td>{{ $program->priority }}</td><td>{{ $program->schedules->count() }} / {{ $program->targets->count() }} / {{ $program->pics->count() }} / {{ $program->participants->count() }}</td><td>{{ $program->disposition }}</td>
+                <tr><td>{{ $program->code }}<br><span class="sub">{{ $program->category_code }} · {{ $program->category_name }}</span></td><td>{{ $program->title }}</td><td>{{ $program->priority }}</td><td>{{ $program->schedules->count() }} / {{ $program->targets->count() }} / {{ $program->pics->count() }} / {{ $program->participants->count() }}</td><td>{{ $program->disposition }}@if($program->removal_reason ?? null)<p class="sub">{{ $program->removal_reason }}</p>@endif</td>
                     <td>@if($editable)<a href="{{ route('workspace.planning.program', [$unit->id, $program->work_program_id]) }}">{{ $program->disposition === 'REMOVED' ? 'Pulihkan / ubah' : 'Ubah' }}</a>
                         @if($program->disposition === 'INCLUDED')
                             <form method="post" action="{{ route('workspace.planning.remove', [$unit->id, $version->id, $program->work_program_id]) }}" onsubmit="return confirm('Keluarkan kegiatan dari draft?')">@csrf
-                                <input type="hidden" name="lock_version" value="{{ $version->lock_version }}"><button class="danger" type="submit">Keluarkan</button>
+                                <input type="hidden" name="lock_version" value="{{ $version->lock_version }}">@if($version->version_kind === 'ADDENDUM')<label>Alasan pengeluaran<textarea name="removal_reason" rows="2" minlength="3" maxlength="4000" required></textarea></label>@endif<button class="danger" type="submit">Keluarkan</button>
                             </form>
                         @endif
                     @else — @endif</td>

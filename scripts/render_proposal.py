@@ -133,6 +133,15 @@ def build(data, path, pages=None):
     paragraph(doc, 'Pengaju', data['submitter_name'])
     paragraph(doc, 'Cut-off (UTC)', data['cutoff_at'])
     paragraph(doc, 'Ketepatan pengajuan', 'Lewat tenggat (pilot)' if data['late_submission'] else 'Tidak lewat tenggat')
+    addendum = data.get('addendum')
+    if addendum:
+        paragraph(doc, 'Jenis dokumen', 'ADDENDUM')
+        paragraph(doc, 'Baseline awal', f"Versi {addendum['baseline_version_no']} ({addendum['baseline_count']} kegiatan)")
+        paragraph(doc, 'Versi sumber', f"Versi {addendum['source_version_no']} ({addendum['source_count']} kegiatan)")
+        paragraph(doc, 'Rencana pengganti', f"{addendum['proposed_count']} kegiatan")
+        paragraph(doc, 'Otorisasi addendum', f"#{addendum['request_id']} / {addendum['decided_at']} UTC")
+        paragraph(doc, 'Alasan permohonan', addendum['reason'])
+        paragraph(doc, 'Catatan otorisasi', addendum['decision_note'])
     profile = data['profile'] or {}
     for key, label in [('address', 'Alamat'), ('vision', 'Visi'), ('mission', 'Misi'), ('goals', 'Sasaran'), ('objectives', 'Tujuan unit')]:
         if profile.get(key):
@@ -152,6 +161,15 @@ def build(data, path, pages=None):
         if key != 'programs':
             doc.add_paragraph(clean(data['narrative'].get(key)) or 'Belum dicatat')
             continue
+        if addendum:
+            doc.add_heading('Perubahan terhadap versi sumber', level=2)
+            paragraph(doc, 'Narasi', 'Berubah' if addendum['narrative_changed'] else 'Tetap')
+            if addendum['changes']:
+                change_labels = {'ADDED': 'Tambahan', 'MODIFIED': 'Diubah', 'REMOVED': 'Dikeluarkan', 'RESTORED': 'Dipulihkan'}
+                table(doc, ['Kode / program', 'Perubahan', 'Baseline', 'Alasan pengeluaran'],
+                      [[f"{p['code']} / {p['title']}", change_labels[p['type']], 'Ya' if p['in_baseline'] else 'Tidak', p.get('removal_reason') or '-'] for p in addendum['changes']],
+                      [5.5, 3, 2, 5])
+            doc.add_paragraph('Kegiatan yang dikeluarkan tetap dipertahankan pada baseline awal jika sebelumnya termasuk baseline.')
         table(doc, ['Kode / bidang', 'Nama program', 'Prioritas'], [[f"{p['code']} / {p['category_code']}", p['title'], p['priority']] for p in programs], [4, 8.5, 3])
         for p in programs:
             title = f"{p['code']} - {p['title']}"

@@ -23,6 +23,7 @@ class PlanningService
         private PlanningCatalog $catalog,
         private AuditTrail $audit,
         private ProposalSnapshot $snapshots,
+        private ProposalAddendum $addenda,
     ) {}
 
     public function createDraft(User $actor, int $context, int $unitPeriodId): stdClass
@@ -150,6 +151,7 @@ class PlanningService
                 'planned_output' => $data['planned_output'],
                 'support_needed' => $data['support_needed'] ?? null,
                 'disposition' => 'INCLUDED',
+                'removal_reason' => null,
             ];
 
             if ($version) {
@@ -209,9 +211,9 @@ class PlanningService
         });
     }
 
-    public function removeProgram(User $actor, int $context, int $unitPeriodId, int $versionId, int $expected, int $programId): void
+    public function removeProgram(User $actor, int $context, int $unitPeriodId, int $versionId, int $expected, int $programId, ?string $reason = null): void
     {
-        $this->guard->withinOpenPeriod($actor, $context, $unitPeriodId, 'plan.edit', function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected, $programId): void {
+        $this->guard->withinOpenPeriod($actor, $context, $unitPeriodId, 'plan.edit', function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected, $programId, $reason): void {
             $draft = $this->draft($unit, $versionId, $expected);
             $record = DB::table('work_program_versions')->where('document_version_id', $draft->id)
                 ->where('work_program_id', $programId)->lockForUpdate()->first();
@@ -224,7 +226,15 @@ class PlanningService
                 return;
             }
 
-            DB::table('work_program_versions')->where('id', $record->id)->update(['disposition' => 'REMOVED']);
+            $reason = trim((string) $reason);
+
+            if ($draft->version_kind === 'ADDENDUM' && (mb_strlen($reason) < 3 || mb_strlen($reason) > 4000)) {
+                $this->reject('removal_reason', 'Alasan pengeluaran kegiatan dari rencana addendum wajib diisi (3–4000 karakter).');
+            }
+
+            DB::table('work_program_versions')->where('id', $record->id)->update([
+                'disposition' => 'REMOVED', 'removal_reason' => $draft->version_kind === 'ADDENDUM' ? $reason : null,
+            ]);
             $this->bump($draft);
             $this->audit->planning('plan.program_removed', 'work_program_version', $record->id, $actor->id, $context, $unit, $draft->id);
         });
@@ -243,6 +253,7 @@ class PlanningService
         }
 
         $snapshot = null;
+        $addendum = null;
         $programs = collect();
         $narrative = [];
         $issues = [];
@@ -251,6 +262,7 @@ class PlanningService
         if ($version && $version->status !== 'DRAFT') {
             $snapshot = $this->snapshots->read($version, $unit);
             $narrative = $snapshot['narrative'];
+            $addendum = $snapshot['addendum'] ?? null;
             $template = (object) [
                 'id' => $snapshot['template_id'],
                 'sha256' => $snapshot['template_sha256'],
@@ -266,7 +278,7 @@ class PlanningService
                 return $program;
             });
 
-            return compact('document', 'version', 'programs', 'narrative', 'issues', 'template', 'snapshot');
+            return compact('document', 'version', 'programs', 'narrative', 'issues', 'template', 'snapshot', 'addendum');
         }
 
         if ($version) {
@@ -313,9 +325,22 @@ class PlanningService
                     $issues[] = $program->code.': PIC utama unit pemilik belum diisi.';
                 }
             }
+            if ($version->version_kind === 'ADDENDUM') {
+                $addendum = $this->addenda->summary($version, $unit, $programs, $narrative);
+
+                if (! $addendum['changes'] && ! $addendum['narrative_changed']) {
+                    $issues[] = 'Addendum belum memiliki perubahan substantif terhadap versi aktif.';
+                }
+
+                foreach ($addendum['changes'] as $change) {
+                    if ($change['type'] === 'REMOVED' && mb_strlen(trim((string) $change['removal_reason'])) < 3) {
+                        $issues[] = $change['code'].': alasan pengeluaran kegiatan wajib diisi.';
+                    }
+                }
+            }
         }
 
-        return compact('document', 'version', 'programs', 'narrative', 'issues', 'template', 'snapshot');
+        return compact('document', 'version', 'programs', 'narrative', 'issues', 'template', 'snapshot', 'addendum');
     }
 
     private function children(Collection $programs): void
@@ -357,6 +382,8 @@ class PlanningService
         if ($draft->status !== 'DRAFT' || (int) $draft->lock_version !== $expected) {
             $this->reject('version', 'Versi bukan draft atau sudah berubah. Muat ulang sebelum mengubah.');
         }
+
+        $this->addenda->lineage($draft, $unit);
 
         return $draft;
     }
