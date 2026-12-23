@@ -39,3 +39,9 @@ __pycache__/
 /.vscode/
 .DS_Store
 Thumbs.db
+
+# Filament published assets; regenerate from locked dependencies
+/public/css/filament/
+/public/js/filament/
+/public/fonts/filament/
+/storage/framework/testing/
