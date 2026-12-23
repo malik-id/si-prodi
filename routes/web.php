@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\PeriodController;
+use App\Http\Controllers\PlanningController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureWorkspaceAccess;
 use Illuminate\Support\Facades\Route;
@@ -40,4 +41,14 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
 
     Route::post('/academic/{unitPeriod}/imports/{batch}/discard', [AcademicController::class, 'discard'])->whereNumber('unitPeriod')->whereNumber('batch')->name('academic.discard');
     Route::post('/academic/{unitPeriod}/students/{record}/correct-status', [AcademicController::class, 'correct'])->whereNumber('unitPeriod')->whereNumber('record')->name('academic.correct');
+
+    Route::get('/planning', [PlanningController::class, 'index'])->name('planning.index');
+    Route::post('/planning/{unitPeriod}/catalog', [PlanningController::class, 'catalog'])->whereNumber('unitPeriod')->name('planning.catalog');
+    Route::get('/planning/{unitPeriod}', [PlanningController::class, 'show'])->whereNumber('unitPeriod')->name('planning.show');
+    Route::get('/planning/{unitPeriod}/preview', [PlanningController::class, 'preview'])->whereNumber('unitPeriod')->name('planning.preview');
+    Route::post('/planning/{unitPeriod}/draft', [PlanningController::class, 'create'])->whereNumber('unitPeriod')->name('planning.create');
+    Route::post('/planning/{unitPeriod}/versions/{version}/narrative', [PlanningController::class, 'narrative'])->whereNumber('unitPeriod')->whereNumber('version')->name('planning.narrative');
+    Route::get('/planning/{unitPeriod}/programs/{program?}', [PlanningController::class, 'program'])->whereNumber('unitPeriod')->whereNumber('program')->name('planning.program');
+    Route::post('/planning/{unitPeriod}/versions/{version}/programs/{program?}', [PlanningController::class, 'save'])->whereNumber('unitPeriod')->whereNumber('version')->whereNumber('program')->name('planning.save');
+    Route::post('/planning/{unitPeriod}/versions/{version}/programs/{program}/remove', [PlanningController::class, 'remove'])->whereNumber('unitPeriod')->whereNumber('version')->whereNumber('program')->name('planning.remove');
 });

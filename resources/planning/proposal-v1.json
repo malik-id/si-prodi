@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "title": "Usulan Program Kerja Semester",
+  "sections": [
+    {
+      "key": "background",
+      "label": "Latar Belakang"
+    },
+    {
+      "key": "objectives",
+      "label": "Tujuan"
+    },
+    {
+      "key": "academic_context",
+      "label": "Kondisi Akademik"
+    },
+    {
+      "key": "programs",
+      "label": "Rencana Program Kerja"
+    },
+    {
+      "key": "support",
+      "label": "Kebutuhan Dukungan"
+    },
+    {
+      "key": "closing",
+      "label": "Penutup"
+    }
+  ],
+  "categories": "B01-B11",
+  "note": "Template pratinjau pilot; bukan format resmi institusi."
+}

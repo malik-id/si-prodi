@@ -102,7 +102,7 @@ jobs:
           test "$DB_CONNECTION" = mysql
           test "$DB_HOST" = 127.0.0.1
           test "$DB_DATABASE" = siprodi_test
-          php artisan migrate:rollback --step=5 --env=testing --force
+          php artisan migrate:rollback --step=6 --env=testing --force
           php artisan migrate --env=testing --force
       - name: Laravel feature tests
         run: php artisan test
