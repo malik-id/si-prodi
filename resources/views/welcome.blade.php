@@ -21,10 +21,10 @@
 <header><div class="mark" aria-hidden="true">SP</div><div><strong>SI-PRODI</strong><br><small>Universitas Mega Buana Palopo</small></div></header>
 <main>
     <section class="hero">
-        <span class="eyebrow">MILESTONE M0 · FONDASI APLIKASI</span>
+        <span class="eyebrow">MILESTONE M1b · FONDASI AKSES</span>
         <h1>Sistem Informasi Perencanaan dan Pelaporan Program Studi</h1>
         <p>Perencanaan, monitoring, evaluasi, dan laporan program kerja semester dalam satu sistem multi-fakultas.</p>
-        <div class="notice"><strong>Lingkungan pengembangan.</strong> Fitur operasional dan data institusi belum tersedia. Akses panel hanya untuk uji lokal yang diaktifkan oleh pengembang.</div>
+        <div class="notice"><strong>Lingkungan pengembangan.</strong> Master organisasi dan penugasan pengguna tersedia untuk pengembangan. Akses panel memerlukan akun dengan penugasan aktif. Data operasional dan akses produksi belum tersedia.</div>
         @if (app()->environment(['local', 'testing']) && config('siprodi.bootstrap_panel_enabled'))
             <a class="button" href="{{ route('filament.admin.auth.login') }}">Masuk ke panel pengembangan</a>
         @endif
@@ -34,7 +34,7 @@
         <article class="card"><h2>Monitoring</h2><p>Realisasi, bukti, indikator kinerja, dan tindak lanjut.</p></article>
         <article class="card"><h2>Pelaporan</h2><p>LPJ program studi, konsolidasi fakultas, dan arsip.</p></article>
     </section>
-    <footer>SI-PRODI · Tahap 7 / M0 · Tidak untuk data produksi.</footer>
+    <footer>SI-PRODI · Tahap 7 / M1b · Tidak untuk data produksi.</footer>
 </main>
 </body>
 </html>

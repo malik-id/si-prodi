@@ -1,6 +1,6 @@
 # SI-PRODI — Sistem Informasi Perencanaan dan Pelaporan Program Studi
 
-**Tahap 7 / M0: fondasi Laravel 13 + Filament 5 tersedia pada branch pengembangan; pengujian runtime dan lockfile masih menunggu validasi.** Lihat [M0 Bootstrap](docs/M0_BOOTSTRAP.md) untuk instalasi, batasan, dan gate CI.
+**Tahap 7: M0 dan fondasi organisasi M1a sudah merged dan teruji. M1b menambahkan autentikasi, otorisasi berbasis unit, serta ruang kerja lokal.** Lihat [M1b Access](docs/M1B_ACCESS.md), [M1a Organisasi](docs/M1A_ORGANIZATION.md), dan [M0 Bootstrap](docs/M0_BOOTSTRAP.md).
 
 SI-PRODI mengelola satu siklus program kerja setiap semester: persiapan data, usulan, review, pengesahan, pelaksanaan, bukti, KPI, evaluasi, tindak lanjut, LPJ, konsolidasi fakultas dan arsip. Implementasi pertama adalah FIKOM dengan dua prodi; fakultas lain ditambahkan melalui master organisasi dan konfigurasi, tanpa fork aplikasi atau hardcode nama prodi. Universitas merupakan induk untuk akses monitoring yang dimandatkan. Sistem tidak menggantikan SIAKAD dan tidak menangani transaksi atau LPJ keuangan.
 
@@ -88,4 +88,4 @@ Lihat [TEST_PLAN.md](docs/TEST_PLAN.md). Jalankan tes aplikasi dan uji MySQL asl
 
 ## Status validasi
 
-Tahap 1–6: dokumen desain/draft tersedia. Tahap 7: source code awal M0 disiapkan; status runtime dan gate CI belum terverifikasi. Lihat [DECISIONS.md](docs/DECISIONS.md) untuk asumsi yang perlu ditetapkan oleh institusi. Logo dan kode unit demo bukan identitas resmi yang sudah diverifikasi. Lisensi/distribusi kode dan pemilik repo perlu ditentukan oleh universitas; akses awal disarankan private.
+Tahap 1–6: dokumen desain/draft tersedia. Tahap 7: M0 dan M1a teruji pada CI MySQL; M1b siap divalidasi pada branch pengembangan. Belum ada deployment produksi. Lihat [DECISIONS.md](docs/DECISIONS.md) untuk asumsi yang perlu ditetapkan oleh institusi. Logo dan kode unit demo bukan identitas resmi yang sudah diverifikasi. Lisensi/distribusi kode dan pemilik repo perlu ditentukan oleh universitas; akses awal disarankan private.
