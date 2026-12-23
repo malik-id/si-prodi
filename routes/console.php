@@ -73,7 +73,6 @@ Artisan::command('siprodi:bootstrap-admin {university : Kode universitas}', func
     return 0;
 })->purpose('Membuat administrator akar pertama secara interaktif di lingkungan lokal');
 
-
 Artisan::command('academic:purge-expired-imports', function (ImportRetention $retention) {
     $count = $retention->purgeExpired();
     $this->info($count.' batch kedaluwarsa dibersihkan.');
