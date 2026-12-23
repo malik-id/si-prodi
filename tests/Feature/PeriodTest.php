@@ -228,7 +228,7 @@ class PeriodTest extends TestCase
 
     public function test_closure_guard_blocks_when_business_schema_exists(): void
     {
-        Schema::shouldReceive('hasTable')->once()->with('documents')->andReturn(true);
+        Schema::shouldReceive('hasTable')->once()->with('academic_records')->andReturn(true);
 
         $this->expectException(ValidationException::class);
         app(PeriodClosureGuard::class)->assertEmptyPilotReviewed(true);

@@ -78,4 +78,19 @@ class AuditTrail
             'occurred_at' => now('UTC'),
         ]);
     }
+
+    public function planning(string $action, string $objectType, int $objectId, int $actorId, int $assignmentId, UnitPeriod $unitPeriod, ?int $versionId = null): AuditLog
+    {
+        return AuditLog::query()->forceCreate([
+            'actor_user_id' => $actorId,
+            'unit_period_id' => $unitPeriod->id,
+            'unit_id' => $unitPeriod->unit_id,
+            'action' => $action,
+            'object_type' => $objectType,
+            'object_id' => $objectId,
+            'correlation_id' => (string) Str::uuid(),
+            'changes' => ['assignment_id' => $assignmentId, 'document_version_id' => $versionId],
+            'occurred_at' => now('UTC'),
+        ]);
+    }
 }
