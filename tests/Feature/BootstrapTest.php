@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Filament\Panel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -18,25 +17,24 @@ class BootstrapTest extends TestCase
 
     public function test_guest_is_redirected_to_panel_login(): void
     {
-        $this->get('/admin')->assertRedirect(route('filament.admin.auth.login'));
+        $this->get('/admin')->assertRedirect(route('auth.login'));
     }
 
     public function test_panel_is_denied_by_default_even_for_active_user(): void
     {
         $user = (new User)->forceFill(['active' => true]);
-        $this->assertFalse($user->canAccessPanel(Panel::make()->id('admin')));
+        $this->assertFalse($user->canUseWorkspace());
     }
 
-    public function test_local_test_opt_in_does_not_admit_unassigned_or_other_panel(): void
+    public function test_local_test_opt_in_does_not_admit_unassigned_or_inactive_user(): void
     {
         config(['siprodi.bootstrap_panel_enabled' => true]);
-        $panel = Panel::make()->id('admin');
         $active = (new User)->forceFill(['active' => true]);
         $inactive = (new User)->forceFill(['active' => false]);
 
-        $this->assertFalse($active->canAccessPanel($panel));
-        $this->assertFalse($inactive->canAccessPanel($panel));
-        $this->assertFalse($active->canAccessPanel(Panel::make()->id('other')));
+        $this->assertFalse($active->canUseWorkspace());
+        $this->assertFalse($inactive->canUseWorkspace());
+        $this->get('/admin/login')->assertOk()->assertSee('Masuk ke ruang kerja');
     }
 
     public function test_production_panel_access_is_always_denied_during_m0(): void
@@ -45,7 +43,9 @@ class BootstrapTest extends TestCase
         config(['siprodi.bootstrap_panel_enabled' => true]);
         $user = (new User)->forceFill(['active' => true]);
 
-        $this->assertFalse($user->canAccessPanel(Panel::make()->id('admin')));
+        $this->assertFalse($user->canUseWorkspace());
+        $this->get('/admin/login')->assertForbidden();
+        $this->post('/admin/login', ['email' => 'fixture@example.test', 'password' => 'FixturePassword12'])->assertForbidden();
     }
 
     public function test_evidence_disk_is_private(): void

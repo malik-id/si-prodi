@@ -14,7 +14,7 @@ class EnsureWorkspaceAccess
         $user = $request->user();
 
         if (! $user) {
-            return redirect()->guest(route('filament.admin.auth.login'));
+            return redirect()->guest(route('auth.login'));
         }
 
         abort_unless($user instanceof User && $user->canUseWorkspace(), 403);

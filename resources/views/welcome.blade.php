@@ -26,7 +26,7 @@
         <p>Perencanaan, monitoring, evaluasi, dan laporan program kerja semester dalam satu sistem multi-fakultas.</p>
         <div class="notice"><strong>Lingkungan pengembangan.</strong> Master organisasi dan penugasan pengguna tersedia untuk pengembangan. Akses panel memerlukan akun dengan penugasan aktif. Data operasional dan akses produksi belum tersedia.</div>
         @if (app()->environment(['local', 'testing']) && config('siprodi.bootstrap_panel_enabled'))
-            <a class="button" href="{{ route('filament.admin.auth.login') }}">Masuk ke panel pengembangan</a>
+            <a class="button" href="{{ route('auth.login') }}">Masuk ke ruang kerja</a>
         @endif
     </section>
     <section class="grid" aria-label="Rencana modul">

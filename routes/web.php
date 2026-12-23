@@ -4,11 +4,19 @@ use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\PlanningController;
 use App\Http\Controllers\ProposalReviewController;
+use App\Http\Controllers\SessionController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureWorkspaceAccess;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
+
+Route::get('/admin/login', [SessionController::class, 'show'])->name('auth.login');
+Route::post('/admin/login', [SessionController::class, 'store'])->name('auth.authenticate');
+Route::post('/admin/logout', [SessionController::class, 'destroy'])->name('auth.logout');
+Route::get('/admin', fn () => redirect()->route('workspace.index'))->middleware(EnsureWorkspaceAccess::class)->name('admin.index');
+Route::get('/admin/workspace', fn () => redirect()->route('workspace.index'))->middleware(EnsureWorkspaceAccess::class);
+
 
 Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('workspace.')->group(function (): void {
     Route::get('/', [WorkspaceController::class, 'index'])->name('index');

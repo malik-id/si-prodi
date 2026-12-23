@@ -1,0 +1,41 @@
+name: Resolve candidate security lockfile
+on:
+  push:
+    branches: ['feature/security-native-auth']
+    paths: ['composer.json', '.github/workflows/security-lock-resolution.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, pdo_mysql, xml, zip
+          tools: composer:v2
+          coverage: none
+      - name: Resolve removal from existing lock
+        run: |
+          composer update filament/filament --with-dependencies --minimal-changes --no-install --no-scripts --no-interaction --prefer-dist --no-progress
+          composer validate --no-check-publish
+          composer audit --locked
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          lock = json.loads(Path('composer.lock').read_text())
+          names = [p['name'] for p in lock['packages'] + lock['packages-dev']]
+          assert not any(n.startswith('filament/') or n == 'openspout/openspout' for n in names)
+          PY
+      - name: Publish public candidate lock for maintainer
+        run: |
+          git hash-object composer.lock
+          sha256sum composer.lock
+          base64 -w 1600 composer.lock | sed 's/^/SIPRODI_LOCK_B64:/'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-security-composer-lock
+          path: composer.lock
+          retention-days: 5
