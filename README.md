@@ -1,5 +1,7 @@
 # SI-PRODI — Sistem Informasi Perencanaan dan Pelaporan Program Studi
 
+**Tahap 7 / M0: fondasi Laravel 13 + Filament 5 tersedia pada branch pengembangan; pengujian runtime dan lockfile masih menunggu validasi.** Lihat [M0 Bootstrap](docs/M0_BOOTSTRAP.md) untuk instalasi, batasan, dan gate CI.
+
 SI-PRODI mengelola satu siklus program kerja setiap semester: persiapan data, usulan, review, pengesahan, pelaksanaan, bukti, KPI, evaluasi, tindak lanjut, LPJ, konsolidasi fakultas dan arsip. Implementasi pertama adalah FIKOM dengan dua prodi; fakultas lain ditambahkan melalui master organisasi dan konfigurasi, tanpa fork aplikasi atau hardcode nama prodi. Universitas merupakan induk untuk akses monitoring yang dimandatkan. Sistem tidak menggantikan SIAKAD dan tidak menangani transaksi atau LPJ keuangan.
 
 ## Mulai dari sini
@@ -12,7 +14,7 @@ SI-PRODI mengelola satu siklus program kerja setiap semester: persiapan data, us
 python scripts/verify_design.py
 ```
 
-Python 3 hanya dibutuhkan untuk pemeriksaan desain. Tidak diperlukan Composer atau MySQL untuk membuka prototipe. Tidak ada perintah `artisan` yang dapat dijalankan sebelum Laravel berhasil diinisialisasi pada M0.
+Python 3 hanya dibutuhkan untuk pemeriksaan desain. Tidak diperlukan Composer atau MySQL untuk membuka prototipe. Perintah `artisan` memerlukan Composer dan dependensi yang telah terpasang; ikuti panduan M0.
 
 ## Dokumen acuan
 
@@ -86,4 +88,4 @@ Lihat [TEST_PLAN.md](docs/TEST_PLAN.md). Jalankan tes aplikasi dan uji MySQL asl
 
 ## Status validasi
 
-Tahap 1–6: dokumen desain/draft tersedia. Tahap 7: implementasi belum dimulai. Lihat [DECISIONS.md](docs/DECISIONS.md) untuk asumsi yang perlu ditetapkan oleh institusi. Logo dan kode unit demo bukan identitas resmi yang sudah diverifikasi. Lisensi/distribusi kode dan pemilik repo perlu ditentukan oleh universitas; akses awal disarankan private.
+Tahap 1–6: dokumen desain/draft tersedia. Tahap 7: source code awal M0 disiapkan; status runtime dan gate CI belum terverifikasi. Lihat [DECISIONS.md](docs/DECISIONS.md) untuk asumsi yang perlu ditetapkan oleh institusi. Logo dan kode unit demo bukan identitas resmi yang sudah diverifikasi. Lisensi/distribusi kode dan pemilik repo perlu ditentukan oleh universitas; akses awal disarankan private.

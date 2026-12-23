@@ -1,0 +1,117 @@
+name: SI-PRODI M0 validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/m0-bootstrap]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          MYSQL_DATABASE: siprodi_test
+          MYSQL_USER: siprodi_test
+          MYSQL_PASSWORD: test-ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      APP_NAME: SI-PRODI
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_LOCALE: id
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: siprodi_test
+      DB_USERNAME: siprodi_test
+      DB_PASSWORD: test-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      DB_URL: ''
+      DB_COLLATION: utf8mb4_0900_ai_ci
+      DB_TIMEZONE: '+00:00'
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      FILESYSTEM_DISK: private
+      SIPRODI_BOOTSTRAP_PANEL_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preserve design baseline
+        run: python3 scripts/verify_design.py
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, curl, dom, fileinfo, gd, intl, mbstring, pdo_mysql, xml, zip
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP syntax
+        run: find app bootstrap config database/migrations database/factories database/seeders routes tests/Feature -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Generate disposable application key
+        shell: bash
+        run: |
+          key="$(php -r 'echo "base64:".base64_encode(random_bytes(32));')"
+          echo "::add-mask::$key"
+          echo "APP_KEY=$key" >> "$GITHUB_ENV"
+      - name: Install PHP dependencies
+        shell: bash
+        run: |
+          composer validate --no-check-publish
+          if [ -f composer.lock ]; then
+            composer install --no-interaction --prefer-dist --no-progress
+          else
+            composer update --no-interaction --prefer-dist --no-progress
+          fi
+          composer check-platform-reqs
+      - name: Frontend dependencies and build
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+          npm run build
+      - name: Migrate disposable MySQL only
+        shell: bash
+        run: |
+          test "$APP_ENV" = testing
+          test "$DB_CONNECTION" = mysql
+          test "$DB_HOST" = 127.0.0.1
+          test "$DB_DATABASE" = siprodi_test
+          php artisan config:clear
+          php artisan migrate --env=testing --force
+          php artisan route:list --path=admin
+      - name: Laravel feature tests
+        run: php artisan test
+      - name: Code style
+        run: vendor/bin/pint --test
+      - name: Composer security audit
+        run: composer audit --locked
+      - name: Publish lockfiles for maintainer review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m0-dependency-lockfiles
+          path: |
+            composer.lock
+            package-lock.json
+          if-no-files-found: warn
+          retention-days: 5
+      - name: Require committed lockfiles for M0 gate
+        run: |
+          git ls-files --error-unmatch composer.lock package-lock.json
+          git diff --exit-code -- composer.lock package-lock.json
