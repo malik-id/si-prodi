@@ -36,6 +36,10 @@ class SessionController extends Controller
             'email' => ['required', 'string', 'email', 'max:191'],
             'password' => ['required', 'string', 'max:72'],
         ]);
+        if (strlen($data['password']) > 72) {
+            throw ValidationException::withMessages(['email' => 'Kredensial atau akses ruang kerja tidak valid.']);
+        }
+
         $email = Str::lower(trim($data['email']));
         $ipKey = 'siprodi:login:ip:'.hash('sha256', (string) $request->ip());
         $accountKey = 'siprodi:login:account:'.hash('sha256', $email);
