@@ -1,11 +1,5 @@
 # SI-PRODI — Sistem Informasi Perencanaan dan Pelaporan Program Studi
 
-Universitas Mega Buana Palopo | Fakultas Ilmu Komputer | S1 Informatika dan S1 Sistem Informasi
-
-**Status: paket desain dan persiapan implementasi (Tahap 6, versi desain 1.0, revisi identitas 1.0.1, 23 Desember 2026).** Belum terdapat aplikasi Laravel, migration yang teruji, akun produksi, maupun basis data berjalan. Prototipe HTML merupakan demo terpisah dengan data simulasi.
-
-## Tujuan dan ruang lingkup
-
 SI-PRODI mengelola satu siklus program kerja setiap semester: persiapan data, usulan, review, pengesahan, pelaksanaan, bukti, KPI, evaluasi, tindak lanjut, LPJ, konsolidasi fakultas dan arsip. Implementasi pertama adalah FIKOM dengan dua prodi; fakultas lain ditambahkan melalui master organisasi dan konfigurasi, tanpa fork aplikasi atau hardcode nama prodi. Universitas merupakan induk untuk akses monitoring yang dimandatkan. Sistem tidak menggantikan SIAKAD dan tidak menangani transaksi atau LPJ keuangan.
 
 ## Mulai dari sini
