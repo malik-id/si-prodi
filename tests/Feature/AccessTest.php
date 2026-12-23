@@ -132,7 +132,8 @@ class AccessTest extends TestCase
     {
         $head = $this->account(RoleCode::HeadOfProgram, $this->inf, 'head');
         $assignment = $this->assignment($head);
-        $this->actingAs($head)->get('/admin')->assertOk();
+        $this->actingAs($head)->get('/admin')->assertRedirect(route('workspace.index'));
+        $this->get('/workspace')->assertOk();
         $this->post('/workspace/context', ['assignment_id' => $assignment->id])->assertRedirect(route('workspace.index'));
         $this->get('/workspace')->assertOk()->assertSee('Informatika Uji')->assertDontSee('Sistem Informasi Uji');
         $this->get('/workspace/units/'.$this->inf->id)->assertOk();
