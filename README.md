@@ -1,20 +1,6 @@
 # SI-PRODI — Sistem Informasi Perencanaan dan Pelaporan Program Studi
 
-**Tahap 7: M0–M2b.2 telah lulus CI dan merged. M2c menambahkan permohonan, otorisasi addendum, perbandingan rencana, dan penggantian versi aktif pada branch pengembangan.** Lihat [M2c Addendum](docs/M2C_ADDENDUM.md), [M2b.2 Export & Approval](docs/M2B2_EXPORT_APPROVAL.md), [M2b.1 Review](docs/M2B1_PROPOSAL_REVIEW.md).
-
 SI-PRODI mengelola satu siklus program kerja setiap semester: persiapan data, usulan, review, pengesahan, pelaksanaan, bukti, KPI, evaluasi, tindak lanjut, LPJ, konsolidasi fakultas dan arsip. Implementasi pertama adalah FIKOM dengan dua prodi; fakultas lain ditambahkan melalui master organisasi dan konfigurasi, tanpa fork aplikasi atau hardcode nama prodi. Universitas merupakan induk untuk akses monitoring yang dimandatkan. Sistem tidak menggantikan SIAKAD dan tidak menangani transaksi atau LPJ keuangan.
-
-## Mulai dari sini
-
-- Pengguna yang ingin melihat desain: buka `prototype/index.html` di browser. Pilih peran demo dan semester. Data hilang saat refresh; jangan masukkan data nyata.
-- Pengembang: baca [AGENTS.md](AGENTS.md), [SRS](docs/SRS.md), [Business Rules](docs/BUSINESS_RULES.md), [Workflow](docs/WORKFLOW.md) dan [Roadmap](docs/IMPLEMENTATION_ROADMAP.md). Jalankan pemeriksaan paket sebelum mengubahnya.
-- Codex: gunakan prompt di [CODEX_START.md](CODEX_START.md) untuk memulai milestone M0, kemudian kerjakan milestone secara bertahap. Jangan meminta pembuatan semua modul sekaligus.
-
-```bash
-python scripts/verify_design.py
-```
-
-Python 3 hanya dibutuhkan untuk pemeriksaan desain. Tidak diperlukan Composer atau MySQL untuk membuka prototipe. Perintah `artisan` memerlukan Composer dan dependensi yang telah terpasang; ikuti panduan M0.
 
 ## Dokumen acuan
 
