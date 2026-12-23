@@ -191,7 +191,7 @@ class PeriodAdministration
                 $this->reject('period', 'Selesaikan permintaan otorisasi tertunda pada cakupan unit ini.');
             }
 
-            $this->closure->assertEmptyPilotReviewed($reviewed);
+            $this->closure->assertEmptyPilotReviewed($reviewed, $subtree->pluck('id')->all());
             $isRoot = $target->unit->unit_type === UnitType::University;
             $target->forceFill(['status' => PeriodStatus::Closed])->save();
 

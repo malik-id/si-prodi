@@ -1,0 +1,4 @@
+nim,name,cohort_year,entry_path,curriculum_code,status
+000001,Mahasiswa Simulasi A,2023,REGULAR,,ACTIVE
+000002,Mahasiswa Simulasi B,2026,REGULAR,,UNKNOWN
+000003,Mahasiswa Simulasi C,2026,ALIH_JENJANG,K2026,ACTIVE

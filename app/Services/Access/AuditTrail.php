@@ -61,4 +61,21 @@ class AuditTrail
             'occurred_at' => now('UTC'),
         ]);
     }
+
+    public function academic(string $action, string $objectType, int $objectId, ?int $actorId, ?int $assignmentId, UnitPeriod $unitPeriod, array $counts = []): AuditLog
+    {
+        $safe = array_filter(array_intersect_key($counts, array_flip(['valid', 'invalid', 'duplicate', 'imported', 'purged'])), fn ($value) => is_int($value));
+
+        return AuditLog::query()->forceCreate([
+            'actor_user_id' => $actorId,
+            'unit_period_id' => $unitPeriod->id,
+            'unit_id' => $unitPeriod->unit_id,
+            'action' => $action,
+            'object_type' => $objectType,
+            'object_id' => $objectId,
+            'correlation_id' => (string) Str::uuid(),
+            'changes' => ['assignment_id' => $assignmentId, ...$safe],
+            'occurred_at' => now('UTC'),
+        ]);
+    }
 }
