@@ -31,6 +31,7 @@ class ProposalSnapshot
             'unit_name' => $unit->unit->name,
             'unit_code' => $unit->unit->code,
             'faculty_name' => $unit->parent?->unit->name,
+            'university_name' => $unit->academicPeriod->university->name,
             'period_label' => $unit->academicPeriod->label(),
             'cutoff_at' => $instant,
             'late_submission' => $unit->academicPeriod->deadlinePassed('PROPOSAL', $at),

@@ -10,11 +10,13 @@ use App\Models\UserRoleAssignment;
 use App\Services\Access\AccessResolver;
 use App\Services\Periods\PeriodAccess;
 use App\Services\Planning\PlanningService;
+use App\Services\Planning\ProposalArtifacts;
 use App\Services\Planning\ProposalWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class ProposalReviewController extends Controller
 {
@@ -23,6 +25,7 @@ class ProposalReviewController extends Controller
         private PeriodAccess $periods,
         private PlanningService $plans,
         private ProposalWorkflow $workflow,
+        private ProposalArtifacts $artifacts,
     ) {}
 
     public function index(Request $request): View
@@ -49,7 +52,7 @@ class ProposalReviewController extends Controller
         $ids = $units->pluck('id');
         $items = DB::table('document_versions as v')->join('documents as d', 'd.id', '=', 'v.document_id')
             ->where('d.document_type', 'PROPOSAL')->whereIn('d.unit_period_id', $ids)
-            ->whereIn('v.status', ['SUBMITTED', 'IN_REVIEW', 'REVISION_REQUIRED', 'REJECTED'])
+            ->whereIn('v.status', ['SUBMITTED', 'IN_REVIEW', 'REVISION_REQUIRED', 'REJECTED', 'APPROVED', 'SUPERSEDED'])
             ->select('v.id', 'v.version_no', 'v.status', 'd.unit_period_id')
             ->orderByDesc('v.id')->paginate(30, ['*'], 'documents');
         $byUnit = $units->keyBy('id');
@@ -85,8 +88,9 @@ class ProposalReviewController extends Controller
         $canRevise = $latest && $open && $record->status === 'REVISION_REQUIRED'
             && $this->permits($request, $context, $unit, 'plan.edit');
         $configured = $this->workflow->definition($unit) !== null;
+        $artifactStatus = in_array($record->status, ['IN_REVIEW', 'APPROVED', 'SUPERSEDED'], true) ? $this->artifacts->status($record, $unit) : null;
 
-        return view('workspace.review.show', [...$plan, ...compact('unit', 'history', 'events', 'step', 'configured', 'canSubmit', 'canReview', 'canDecide', 'canRevise')]);
+        return view('workspace.review.show', [...$plan, ...compact('unit', 'history', 'events', 'step', 'configured', 'canSubmit', 'canReview', 'canDecide', 'canRevise', 'artifactStatus')]);
     }
 
     public function configure(Request $request, int $root, int $unitPeriod): RedirectResponse
@@ -109,10 +113,43 @@ class ProposalReviewController extends Controller
     public function review(Request $request, int $unitPeriod, int $version): RedirectResponse
     {
         $context = $this->context($request);
-        $data = $request->validate(['action' => ['required', 'in:start,comment,revise,reject,approve'], 'note' => ['nullable', 'string', 'max:4000']]);
-        $this->workflow->review($request->user(), $context->id, $unitPeriod, $version, $this->expected($request), $data['action'], $data['note'] ?? null);
+        $data = $request->validate([
+            'action' => ['required', 'in:start,comment,revise,reject,approve'],
+            'note' => ['nullable', 'string', 'max:4000'],
+            'artifact_token' => ['nullable', 'string', 'regex:/\A[a-f0-9]{64}\z/'],
+            'qa_reviewed' => ['nullable', 'accepted'],
+        ]);
+        $this->workflow->review($request->user(), $context->id, $unitPeriod, $version, $this->expected($request), $data['action'], $data['note'] ?? null, $data['artifact_token'] ?? null, $request->boolean('qa_reviewed'));
 
         return $this->back($unitPeriod, $version, 'Tindakan review tercatat.');
+    }
+
+    public function prepare(Request $request, int $unitPeriod, int $version): RedirectResponse
+    {
+        $context = $this->context($request);
+        $this->workflow->prepareArtifacts($request->user(), $context->id, $unitPeriod, $version, $this->expected($request));
+
+        return $this->back($unitPeriod, $version, 'Pasangan artefak tersedia; periksa keduanya sebelum pengesahan.');
+    }
+
+    public function download(Request $request, int $unitPeriod, int $version, string $format): Response
+    {
+        $context = $this->context($request);
+        $unit = $this->target($request, $context, $unitPeriod);
+        $record = $this->plans->preview($request->user(), $context->id, $unit, $version)['version'];
+        abort_unless(in_array($record->status, ['IN_REVIEW', 'APPROVED', 'SUPERSEDED'], true), 404);
+        abort_unless(in_array($format, ['docx', 'pdf'], true), 404);
+        $pair = $this->artifacts->verifiedPair($record, $unit);
+        $filename = 'usulan-'.$record->document_id.'-v'.$record->version_no.'.'.$format;
+        $mime = $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+        // Return exactly the bytes whose hash was verified, not a later file read.
+        return response($pair['files'][strtoupper($format)], 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function revise(Request $request, int $unitPeriod, int $version): RedirectResponse

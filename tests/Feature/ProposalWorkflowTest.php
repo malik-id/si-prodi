@@ -14,14 +14,17 @@ use App\Services\Organization\OrganizationService;
 use App\Services\Periods\PeriodAdministration;
 use App\Services\Planning\PlanningCatalog;
 use App\Services\Planning\PlanningService;
+use App\Services\Planning\ProposalArtifacts;
 use App\Services\Planning\ProposalSnapshot;
 use App\Services\Planning\ProposalWorkflow;
 use Database\Seeders\AccessCatalogSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use stdClass;
 use Tests\TestCase;
+use ZipArchive;
 
 class ProposalWorkflowTest extends TestCase
 {
@@ -343,6 +346,142 @@ class ProposalWorkflowTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertSame(1, DB::table('document_events')->where('event_type', 'REVISE')->count());
         }
+    }
+
+    public function test_real_renderer_and_approval_establish_immutable_baseline(): void
+    {
+        Storage::fake('private');
+        $submitted = $this->submitted();
+        $this->decision($submitted, 'start');
+        $review = $this->fresh($submitted->id);
+        $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
+        $artifactService = app(ProposalArtifacts::class);
+        $pair = $artifactService->verifiedPair($review, $this->infPeriod);
+        $rows = DB::table('report_artifacts')->orderBy('format')->get()->keyBy('format');
+
+        $this->assertSame(2, $rows->count());
+        $this->assertSame(['READY', 'READY'], $rows->pluck('status')->all());
+        $this->assertStringStartsWith('%PDF-', $pair['files']['PDF']);
+        $this->assertStringStartsWith("PK\x03\x04", $pair['files']['DOCX']);
+        $this->assertSame(hash('sha256', $pair['files']['PDF']), $rows['PDF']->sha256);
+        $this->assertSame(hash('sha256', $pair['files']['DOCX']), $rows['DOCX']->sha256);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(Storage::disk('private')->path($rows['DOCX']->storage_key), ZipArchive::RDONLY));
+        try {
+            $xml = $zip->getFromName('word/document.xml');
+            $this->assertStringContainsString('TOC ', $xml);
+            $this->assertStringContainsString('Program Simulasi', $xml);
+        } finally {
+            $zip->close();
+        }
+
+        // Repeated preparation reuses the identical pair, without overwriting.
+        $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
+        $this->assertSame([1, 1], DB::table('report_artifacts')->orderBy('format')->pluck('attempts')->all());
+        $this->assertSame($pair['token'], $artifactService->verifiedPair($review, $this->infPeriod)['token']);
+
+        $this->actingAs($this->dean)->withSession(['siprodi.assignment_id' => $this->deanContext]);
+        $route = '/workspace/review/'.$this->infPeriod->id.'/'.$review->id;
+        $this->get($route)->assertOk()->assertSee('Sahkan usulan sebagai baseline pilot');
+        $this->get($route.'/artifacts/pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'attachment; filename="usulan-'.$review->document_id.'-v'.$review->version_no.'.pdf"')
+            ->assertContent($pair['files']['PDF']);
+        $other = $this->account(RoleCode::ProgramAdmin, $this->si, 'other-download');
+        $this->actingAs($other)->withSession(['siprodi.assignment_id' => $this->assignment($other)->id]);
+        $this->get($route.'/artifacts/pdf')->assertForbidden();
+        $this->post($route.'/artifacts', ['lock_version' => $review->lock_version])->assertForbidden();
+
+        // A READY row is not sufficient: require current pair and QA confirmation.
+        foreach ([[str_repeat('0', 64), true], [$pair['token'], false]] as [$token, $confirmed]) {
+            try {
+                $this->workflow->review($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version, 'approve', 'Layak untuk pilot.', $token, $confirmed);
+                $this->fail('Approval without matching QA was accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertSame('IN_REVIEW', $this->fresh($review->id)->status);
+            }
+        }
+
+        Storage::disk('private')->put($rows['PDF']->storage_key, str_repeat('x', $rows['PDF']->size_bytes));
+        try {
+            $this->workflow->review($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version, 'approve', 'Layak untuk pilot.', $pair['token'], true);
+            $this->fail('Tampered file was approved.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('IN_REVIEW', $this->fresh($review->id)->status);
+        }
+
+        Storage::disk('private')->put($rows['PDF']->storage_key, $pair['files']['PDF']);
+        $this->actingAs($this->dean)->withSession(['siprodi.assignment_id' => $this->deanContext]);
+        $this->post($route.'/decision', [
+            'action' => 'approve', 'lock_version' => $review->lock_version,
+            'note' => 'Layak untuk pilot.', 'artifact_token' => $pair['token'], 'qa_reviewed' => '1',
+        ])->assertRedirect();
+        $approved = $this->fresh($review->id);
+        $document = DB::table('documents')->where('id', $review->document_id)->sole();
+
+        $this->assertSame('APPROVED', $approved->status);
+        $this->assertNotNull($approved->approved_at);
+        $this->assertSame($review->id, $document->baseline_version_id);
+        $this->assertSame($review->id, $document->active_version_id);
+        $this->assertDatabaseHas('document_review_steps', ['document_version_id' => $review->id, 'status' => 'PASSED']);
+        $this->assertDatabaseHas('notifications', ['recipient_user_id' => $this->head->id, 'type' => 'PROPOSAL_APPROVED']);
+        $this->assertSame(1, DB::table('document_events')->where('event_type', 'APPROVED')->count());
+        $this->assertSame($pair['token'], $artifactService->verifiedPair($approved, $this->infPeriod)['token']);
+        $this->get($route.'/artifacts/docx')->assertOk()->assertContent($pair['files']['DOCX']);
+
+        try {
+            $this->workflow->review($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version, 'approve', 'Ulangi keputusan.', $pair['token'], true);
+            $this->fail('Duplicate approval accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(1, DB::table('document_events')->where('event_type', 'APPROVED')->count());
+        }
+
+        $this->expectException(ValidationException::class);
+        $this->plans->narrative($this->operator, $this->operatorContext, $this->infPeriod->id, $approved->id, $approved->lock_version, $this->narrative());
+    }
+
+    public function test_renderer_failure_records_failed_attempt_without_approval(): void
+    {
+        Storage::fake('private');
+        $submitted = $this->submitted();
+        $this->decision($submitted, 'start');
+        $review = $this->fresh($submitted->id);
+        config(['siprodi.renderer_python' => base_path('missing-renderer-for-test')]);
+
+        try {
+            $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
+            $this->fail('Missing renderer unexpectedly succeeded.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(2, DB::table('report_artifacts')->where('status', 'FAILED')->count());
+            $this->assertSame(0, DB::table('report_artifacts')->where('status', 'READY')->count());
+            $this->assertSame('IN_REVIEW', $this->fresh($review->id)->status);
+            $this->assertNull(DB::table('documents')->where('id', $review->document_id)->value('active_version_id'));
+        }
+
+        try {
+            $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
+            $this->fail('Missing renderer unexpectedly succeeded on retry.');
+        } catch (ValidationException $exception) {
+            $this->assertSame([2, 2], DB::table('report_artifacts')->orderBy('format')->pluck('attempts')->all());
+        }
+    }
+
+    public function test_prepare_requires_in_review_status_and_current_mandate(): void
+    {
+        $submitted = $this->submitted();
+
+        try {
+            $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $submitted->id, $submitted->lock_version);
+            $this->fail('Render accepted before review.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(0, DB::table('report_artifacts')->count());
+        }
+
+        $this->decision($submitted, 'start');
+        $review = $this->fresh($submitted->id);
+        $this->accounts->revoke($this->admin, $this->context, $this->deanContext);
+
+        $this->expectException(AuthorizationException::class);
+        $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
     }
 
     private function configure(): void

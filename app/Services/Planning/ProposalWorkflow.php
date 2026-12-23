@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use stdClass;
+use Throwable;
 
 class ProposalWorkflow
 {
@@ -29,6 +30,7 @@ class ProposalWorkflow
         private PlanningService $plans,
         private PlanningCatalog $catalog,
         private ProposalSnapshot $snapshots,
+        private ProposalArtifacts $artifacts,
         private AuditTrail $audit,
     ) {}
 
@@ -122,11 +124,11 @@ class ProposalWorkflow
         });
     }
 
-    public function review(User $actor, int $context, int $unitId, int $versionId, int $expected, string $action, ?string $note = null): void
+    public function review(User $actor, int $context, int $unitId, int $versionId, int $expected, string $action, ?string $note = null, ?string $artifactToken = null, bool $qaConfirmed = false): void
     {
         $permission = in_array($action, ['start', 'revise', 'comment'], true) ? 'plan.review' : 'plan.decide';
 
-        $this->guard->withinOpenPeriod($actor, $context, $unitId, $permission, function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected, $action, $note, $permission): void {
+        $this->guard->withinOpenPeriod($actor, $context, $unitId, $permission, function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected, $action, $note, $permission, $artifactToken, $qaConfirmed): void {
             $allowed = match ($action) {
                 'start' => ['SUBMITTED'],
                 'revise' => ['SUBMITTED', 'IN_REVIEW'],
@@ -143,9 +145,9 @@ class ProposalWorkflow
             $this->snapshots->read($version, $unit);
 
             if ($action === 'approve') {
-                // M2b.2 must validate both actual READY artifacts, file hashes,
-                // render QA and mandate at final commit. No shortcut.
-                $this->reject('Pengesahan final belum diaktifkan; artefak DOCX dan PDF tervalidasi wajib tersedia.');
+                $this->approve($unit, $actor, $context, $version, $step, $note, $artifactToken, $qaConfirmed);
+
+                return;
             }
 
             $status = match ($action) {
@@ -167,6 +169,93 @@ class ProposalWorkflow
             $recipients = $this->eligible($unit, null, $unit->unit_id, 'plan.edit')->pluck('user_id')->all();
             $this->event($unit, $actor, $context, $version, strtoupper($action), $status, $step->id, $note, $recipients);
         });
+    }
+
+    public function prepareArtifacts(User $actor, int $context, int $unitId, int $versionId, int $expected): void
+    {
+        $job = $this->guard->withinOpenPeriod($actor, $context, $unitId, 'plan.decide', function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected): ?array {
+            $version = $this->renderVersion($actor, $context, $unit, $versionId, $expected);
+            $job = $this->artifacts->start($version, $unit);
+
+            if ($job !== null) {
+                $this->audit->planning('plan.artifact_render_started', 'document_version', $version->id, $actor->id, $context, $unit, $version->id);
+            }
+
+            return $job;
+        });
+
+        if ($job === null) {
+            return;
+        }
+
+        try {
+            // Expensive I/O is outside the transaction and university lock.
+            $outputs = $this->artifacts->render($job);
+            $this->guard->withinOpenPeriod($actor, $context, $unitId, 'plan.decide', function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected, $job, $outputs): void {
+                $version = $this->renderVersion($actor, $context, $unit, $versionId, $expected);
+                $this->artifacts->complete($version, $unit, $job, $outputs);
+                $this->audit->planning('plan.artifacts_ready', 'document_version', $version->id, $actor->id, $context, $unit, $version->id);
+            });
+        } catch (Throwable $failure) {
+            try {
+                $this->guard->withinOpenPeriod($actor, $context, $unitId, 'plan.decide', function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected, $job): void {
+                    $version = $this->renderVersion($actor, $context, $unit, $versionId, $expected);
+                    $this->artifacts->fail($version, $unit, $job);
+                    $this->audit->planning('plan.artifact_render_failed', 'document_version', $version->id, $actor->id, $context, $unit, $version->id);
+                });
+            } catch (Throwable) {
+                // Mandate/state/attempt may have changed. Never bypass the
+                // guard to mark another attempt. A stalled attempt can retry
+                // after five minutes if the document is still in review.
+            }
+
+            if ($failure instanceof AuthorizationException) {
+                throw $failure;
+            }
+
+            $this->reject('Pembuatan artefak gagal atau versi berubah. Periksa status dan ulangi jika masih berwenang.');
+        }
+    }
+
+    private function renderVersion(User $actor, int $context, UnitPeriod $unit, int $versionId, int $expected): stdClass
+    {
+        $version = $this->version($unit, $versionId, $expected, ['IN_REVIEW']);
+        $step = DB::table('document_review_steps')->where('document_version_id', $version->id)->where('status', 'ACTIVE')->lockForUpdate()->first();
+
+        if (! $step || ! $this->mayReview($actor, $context, $unit, $version, $step, 'plan.decide')) {
+            throw new AuthorizationException;
+        }
+
+        return $version;
+    }
+
+    private function approve(UnitPeriod $unit, User $actor, int $context, stdClass $version, stdClass $step, ?string $note, ?string $token, bool $qaConfirmed): void
+    {
+        $pair = $this->artifacts->verifiedPair($version, $unit);
+        $note = trim((string) $note);
+
+        if (! $qaConfirmed || ! is_string($token) || ! hash_equals($pair['token'], $token)
+            || mb_strlen($note) < 3 || mb_strlen($note) > 4000) {
+            $this->reject('Pemeriksaan Word/PDF dan catatan pengesahan wajib cocok dengan pasangan artefak terkini.');
+        }
+
+        $document = DB::table('documents')->where('id', $version->document_id)->lockForUpdate()->sole();
+
+        if ($document->baseline_version_id !== null || $document->active_version_id !== null
+            || DB::table('document_versions')->where('document_id', $document->id)->where('status', 'APPROVED')->exists()) {
+            $this->reject('Penggantian final memerlukan workflow addendum M2c.');
+        }
+
+        DB::table('document_review_steps')->where('id', $step->id)->update(['status' => 'PASSED']);
+        $this->transition($version, 'APPROVED', ['approved_at' => now('UTC')->format('Y-m-d H:i:s.u')]);
+        DB::table('documents')->where('id', $document->id)->update([
+            'baseline_version_id' => $version->id,
+            'active_version_id' => $version->id,
+            'lock_version' => $document->lock_version + 1,
+        ]);
+        $recipients = $this->eligible($unit, null, $unit->unit_id, 'plan.edit')->pluck('user_id')->all();
+        $this->event($unit, $actor, $context, $version, 'APPROVED', 'APPROVED', $step->id,
+            $note."\nKonfirmasi pemeriksaan Word/PDF; fingerprint: ".$pair['token'], $recipients);
     }
 
     public function revise(User $actor, int $context, int $unitId, int $versionId, int $expected): int
