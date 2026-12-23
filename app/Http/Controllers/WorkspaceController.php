@@ -6,7 +6,6 @@ use App\Enums\RoleCode;
 use App\Enums\UnitType;
 use App\Models\AuditLog;
 use App\Models\OrganizationalUnit;
-use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Services\Access\AccessAdministration;
 use App\Services\Access\AccessResolver;
@@ -26,7 +25,8 @@ class WorkspaceController extends Controller
         private AuditTrail $audit,
         private AccessAdministration $accounts,
         private OrganizationAdministration $organization,
-    ) {}
+    ) {
+    }
 
     public function index(Request $request): View
     {
@@ -59,6 +59,7 @@ class WorkspaceController extends Controller
             }
 
             $auditIds = $this->access->unitIds($actor, $selected->id, 'audit.security.read');
+
             if ($auditIds !== []) {
                 $audits = AuditLog::query()->whereIn('unit_id', $auditIds)
                     ->orderByDesc('id')->paginate(25, ['*'], 'audits');
@@ -151,9 +152,11 @@ class WorkspaceController extends Controller
             'goals' => ['nullable', 'string', 'max:20000'],
             'objectives' => ['nullable', 'string', 'max:20000'],
         ]);
+
         foreach (['mission', 'goals', 'objectives'] as $key) {
             $data[$key] = array_values(array_filter(array_map('trim', preg_split('/\R/', $data[$key] ?? '') ?: []), fn ($value) => $value !== ''));
         }
+
         $this->organization->replaceProfile($request->user(), $context->id, $unit, $data);
 
         return redirect()->route('workspace.units.show', $unit)->with('status', 'Versi profil disimpan.');

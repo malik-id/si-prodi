@@ -355,6 +355,45 @@ class AccessTest extends TestCase
         $this->assertStringNotContainsString('FixturePassword12', $audit);
     }
 
+    public function test_program_admin_cannot_create_users_or_grant_roles_by_forged_post(): void
+    {
+        $programAdmin = $this->account(RoleCode::ProgramAdmin, $this->inf, 'program-admin');
+        $assignment = $this->assignment($programAdmin);
+        $this->actingAs($programAdmin)->withSession(['siprodi.assignment_id' => $assignment->id]);
+
+        $this->post('/workspace/accounts', [
+            'unit_id' => $this->inf->id,
+            'role' => RoleCode::ProgramAdmin->value,
+            'name' => 'Invalid Account',
+            'email' => 'forged@example.test',
+            'password' => 'FixturePassword12',
+            'password_confirmation' => 'FixturePassword12',
+        ])->assertForbidden();
+
+        $this->post('/workspace/assignments', [
+            'user_id' => $programAdmin->id,
+            'unit_id' => $this->root->id,
+            'role' => RoleCode::SuperAdmin->value,
+        ])->assertForbidden();
+
+        $this->post('/workspace/assignments/'.$this->context.'/revoke')->assertForbidden();
+        $this->assertDatabaseMissing('users', ['email' => 'forged@example.test']);
+        $this->assertNotNull($this->access->resolve($this->admin, $this->context));
+    }
+
+    public function test_revocation_on_inactive_unit_does_not_reappear_after_reactivation(): void
+    {
+        $head = $this->account(RoleCode::HeadOfProgram, $this->inf, 'head');
+        $assignment = $this->assignment($head);
+        $this->organization->setUnitActive($this->inf->id, false);
+
+        $this->adminService->revoke($this->admin, $this->context, $assignment->id);
+        $this->organization->setUnitActive($this->inf->id, true);
+
+        $this->assertNull($this->access->resolve($head, $assignment->id));
+        $this->assertNotNull($assignment->fresh()->revoked_at);
+    }
+
     private function account(RoleCode $role, OrganizationalUnit $unit, string $key, ?CarbonImmutable $until = null): User
     {
         return $this->adminService->createAccount($this->admin, $this->context, $unit->id, $role, 'Akun '.$key, $key.'@example.test', 'FixturePassword12', $until);

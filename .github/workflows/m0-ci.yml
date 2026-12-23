@@ -107,7 +107,14 @@ jobs:
       - name: Laravel feature tests
         run: php artisan test
       - name: Code style
-        run: vendor/bin/pint --test
+        shell: bash
+        run: |
+          if ! vendor/bin/pint --test; then
+            # Format only the disposable runner checkout to print the required diff.
+            vendor/bin/pint
+            git diff -- app bootstrap config database/migrations database/seeders routes tests/Feature
+            exit 1
+          fi
       - name: Composer security audit
         run: composer audit --locked
       - name: Publish lockfiles for maintainer review

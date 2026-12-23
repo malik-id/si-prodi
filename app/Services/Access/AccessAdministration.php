@@ -167,6 +167,8 @@ class AccessAdministration
     private function withAdmin(User $actor, int $context, int $unitId, array $subjectIds, string $permission, Closure $operation): mixed
     {
         $this->ensureDevelopment();
+        $this->requirePermission($actor, $context, $permission, $unitId);
+
         // Ownership is immutable. Resolve only ID, then reauthorize after the
         // institution and all affected users have been locked.
         $universityId = OrganizationalUnit::query()->whereKey($unitId)->value('university_id');

@@ -79,7 +79,8 @@ class OrganizationAdministration
 
     private function withPermission(User $actor, int $context, int $unitId, Closure $operation): mixed
     {
-        if (! app()->environment(['local', 'testing'])) {
+        if (! app()->environment(['local', 'testing'])
+            || ! $this->access->allows($actor, $context, 'organization.manage', $unitId)) {
             throw new AuthorizationException;
         }
 
