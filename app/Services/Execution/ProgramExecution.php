@@ -54,6 +54,9 @@ class ProgramExecution
         $latest = DB::table('program_realizations')->whereIn('work_program_id', $ids)->where('official', true)
             ->orderByDesc('sequence_no')->get()->unique('work_program_id')->keyBy('work_program_id');
         $blocked = $this->blocked($unit, $plan['document']);
+        $pending = DB::table('authorization_requests')->where('unit_period_id', $unit->id)
+            ->whereIn('work_program_id', $ids)->whereIn('request_type', ['CANCEL_PROGRAM', 'CORRECT_REALIZATION'])
+            ->where('status', 'PENDING')->pluck('id', 'work_program_id');
 
         foreach ($ids as $id) {
             $current = $active->get($id);
@@ -73,7 +76,8 @@ class ProgramExecution
                 'sequence_no' => $last?->sequence_no ?? 0,
                 'actual_date' => $last?->actual_date,
                 'resume_on' => $last?->resume_on,
-                'editable' => $blocked === null && $current !== null && $this->mayWrite($actor, $context, $unit, $current),
+                'pending_change' => $pending->has($id),
+                'editable' => $blocked === null && ! $pending->has($id) && $current !== null && $this->mayWrite($actor, $context, $unit, $current),
             ]);
         }
 
@@ -110,39 +114,11 @@ class ProgramExecution
                 throw new AuthorizationException;
             }
 
-            $plan = $this->plan($unit);
+            ['plan' => $plan, 'identity' => $identity, 'record' => $record, 'last' => $last] =
+                $this->lockedTarget($unit, $programId, $expectedVersion, $expectedSequence, $actor, $context);
 
-            if (! $plan) {
-                $this->reject('Rencana aktif belum disahkan.');
-            }
-
-            $program = collect($plan['active']['programs'])->firstWhere('work_program_id', $programId);
-
-            if (! $program || $program['disposition'] !== 'INCLUDED' || ! $this->mayWrite($actor, $context, $unit, $program)) {
-                throw new AuthorizationException;
-            }
-
-            if ($blocked = $this->blocked($unit, $plan['document'])) {
-                $this->reject($blocked);
-            }
-
-            if ($program['id'] !== $expectedVersion) {
-                $this->reject('Versi rencana telah berubah; muat ulang kegiatan.');
-            }
-
-            $identity = DB::table('work_programs')->where('unit_period_id', $unit->id)
-                ->where('proposal_document_id', $plan['document']->id)->lockForUpdate()->find($programId);
-            $record = DB::table('work_program_versions')->where('document_version_id', $plan['version']->id)
-                ->where('work_program_id', $programId)->where('disposition', 'INCLUDED')->find($expectedVersion);
-
-            if (! $identity || ! $record) {
-                $this->reject('Identitas atau versi kegiatan tidak sesuai dengan snapshot.');
-            }
-
-            $last = DB::table('program_realizations')->where('work_program_id', $programId)->orderByDesc('sequence_no')->lockForUpdate()->first();
-
-            if (($last?->sequence_no ?? 0) !== $expectedSequence || ($last && ! $last->official)) {
-                $this->reject('Riwayat telah berubah; muat ulang kegiatan.');
+            if ($this->pendingChange($unit->id, $programId)) {
+                $this->reject('Permohonan perubahan aktual sedang diproses; pencatatan kegiatan ditahan.');
             }
 
             $data = $this->input($unit, $last, $input);
@@ -159,6 +135,62 @@ class ProgramExecution
 
             return $id;
         });
+    }
+
+    /**
+     * Internal target resolver; caller must hold PeriodWriteGuard and check
+     * the appropriate object permission. Normal writes also pass their actor
+     * for assignment-based authorization before revealing target details.
+     */
+    public function lockedTarget(UnitPeriod $unit, int $programId, int $expectedVersion, int $expectedSequence, ?User $actor = null, ?int $context = null): array
+    {
+        if (DB::transactionLevel() < 1) {
+            $this->reject('Transaksi realisasi wajib aktif.');
+        }
+
+        $plan = $this->plan($unit);
+
+        if (! $plan) {
+            $this->reject('Rencana aktif belum disahkan.');
+        }
+
+        $program = collect($plan['active']['programs'])->firstWhere('work_program_id', $programId);
+
+        if (! $program || $program['disposition'] !== 'INCLUDED'
+            || ($actor && ($context === null || ! $this->mayWrite($actor, $context, $unit, $program)))) {
+            throw new AuthorizationException;
+        }
+
+        if ($blocked = $this->blocked($unit, $plan['document'])) {
+            $this->reject($blocked);
+        }
+
+        if ($program['id'] !== $expectedVersion) {
+            $this->reject('Versi rencana telah berubah; muat ulang kegiatan.');
+        }
+
+        $identity = DB::table('work_programs')->where('unit_period_id', $unit->id)
+            ->where('proposal_document_id', $plan['document']->id)->lockForUpdate()->find($programId);
+        $record = DB::table('work_program_versions')->where('document_version_id', $plan['version']->id)
+            ->where('work_program_id', $programId)->where('disposition', 'INCLUDED')->find($expectedVersion);
+
+        if (! $identity || ! $record) {
+            $this->reject('Identitas atau versi kegiatan tidak sesuai dengan snapshot.');
+        }
+
+        $last = DB::table('program_realizations')->where('work_program_id', $programId)->orderByDesc('sequence_no')->lockForUpdate()->first();
+
+        if (($last?->sequence_no ?? 0) !== $expectedSequence || ($last && ! $last->official)) {
+            $this->reject('Riwayat telah berubah; muat ulang kegiatan.');
+        }
+
+        return compact('plan', 'program', 'identity', 'record', 'last');
+    }
+
+    private function pendingChange(int $unitId, int $programId): bool
+    {
+        return DB::table('authorization_requests')->where('unit_period_id', $unitId)->where('work_program_id', $programId)
+            ->whereIn('request_type', ['CANCEL_PROGRAM', 'CORRECT_REALIZATION'])->where('status', 'PENDING')->exists();
     }
 
     public function eligibleUnits(User $actor, int $context, Collection $calendars): Collection

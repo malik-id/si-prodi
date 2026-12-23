@@ -8,6 +8,7 @@
 @if($row['resume_on'])<p>Jadwal lanjut: {{ $row['resume_on'] }}</p>@endif
 @if(!$row['active'])<p>Kegiatan dikeluarkan dari rencana aktif; hanya riwayat.</p>@endif
 @if($blocked)<p class="alert">{{ $blocked }}</p>@endif
+@if($row['pending_change'])<p class="alert">Permohonan perubahan aktual sedang diproses.</p>@endif
 </section>
 @if($row['editable'] && in_array($row['status'],['NOT_STARTED','IN_PROGRESS','POSTPONED'],true))
 <section class="card"><h2>Tambahkan catatan</h2>
@@ -28,8 +29,9 @@
 <button type="submit">Tambahkan catatan realisasi</button>
 </form></section>
 @endif
+@include('workspace.execution.authorization')
 <section class="card"><h2>Riwayat realisasi</h2><div class="table-wrap"><table><thead><tr><th>Urutan / tanggal aktual</th><th>Status / progres</th><th>Hasil dan luaran</th><th>Kendala / tindak lanjut</th><th>Aktor / waktu pencatatan</th></tr></thead><tbody>
-@forelse($history as $log)<tr><td>#{{ $log->sequence_no }} · {{ $log->actual_date }}<p class="sub">Versi kegiatan #{{ $log->program_version_id }}</p></td><td>{{ $log->status }} · {{ $log->progress }}%</td><td style="white-space:pre-wrap">{{ $log->result ?? '—' }}<p><strong>Luaran:</strong> {{ $log->output ?? '—' }}</p></td><td style="white-space:pre-wrap">{{ $log->obstacle ?? '—' }}<p>{{ $log->follow_up ?? '—' }}</p>@if($log->reason)<p>Alasan: {{ $log->reason }} · Jadwal lanjut {{ $log->resume_on }}</p>@endif</td><td>#{{ $log->created_by }} · Mandat #{{ $log->actor_assignment_id }}<p>{{ $log->created_at }} UTC</p></td></tr>
+@forelse($history as $log)<tr><td>#{{ $log->sequence_no }} · {{ $log->actual_date }}<p class="sub">Versi kegiatan #{{ $log->program_version_id }}</p>@if($log->authorization_request_id)<p class="sub">Otorisasi #{{ $log->authorization_request_id }}</p>@endif</td><td>{{ $log->status }} · {{ $log->progress }}%</td><td style="white-space:pre-wrap">{{ $log->result ?? '—' }}<p><strong>Luaran:</strong> {{ $log->output ?? '—' }}</p></td><td style="white-space:pre-wrap">{{ $log->obstacle ?? '—' }}<p>{{ $log->follow_up ?? '—' }}</p>@if($log->reason)<p>Alasan: {{ $log->reason }} · Jadwal lanjut {{ $log->resume_on }}</p>@endif</td><td>#{{ $log->created_by }} · Mandat #{{ $log->actor_assignment_id }}<p>{{ $log->created_at }} UTC</p></td></tr>
 @empty<tr><td colspan="5">Belum ada catatan aktual.</td></tr>@endforelse
 </tbody></table></div></section>
 @endsection

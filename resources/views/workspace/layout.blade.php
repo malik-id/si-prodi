@@ -28,7 +28,7 @@
     </div>
 </header>
 <main>
-    <div class="alert">M3a.1 · Lingkungan pengembangan. Akses produksi dan data institusi aktual belum diaktifkan.</div>
+    <div class="alert">M3a.2 · Lingkungan pengembangan. Akses produksi dan data institusi aktual belum diaktifkan.</div>
     @if(session('status'))<div class="alert ok" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())
         <div class="alert error" role="alert"><strong>Perubahan tidak disimpan.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
