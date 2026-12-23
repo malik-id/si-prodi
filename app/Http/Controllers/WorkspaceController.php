@@ -77,6 +77,7 @@ class WorkspaceController extends Controller
 
         $this->audit->record('context.selected', 'user_role_assignment', $assignment->id, $actor->id, $assignment->unit_id);
         $request->session()->regenerate();
+        $request->session()->forget('siprodi.unit_period_id');
         $request->session()->put('siprodi.assignment_id', $assignment->id);
 
         return redirect()->route('workspace.index')->with('status', 'Konteks kerja diperbarui.');
@@ -246,7 +247,7 @@ class WorkspaceController extends Controller
         $assignment = is_int($id) ? $this->access->resolve($request->user(), $id) : null;
 
         if (! $assignment) {
-            $request->session()->forget('siprodi.assignment_id');
+            $request->session()->forget(['siprodi.assignment_id', 'siprodi.unit_period_id']);
         }
 
         return $assignment;

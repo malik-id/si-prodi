@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureWorkspaceAccess;
 use Illuminate\Support\Facades\Route;
@@ -18,4 +19,14 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
     Route::post('/assignments', [WorkspaceController::class, 'grant'])->name('assignments.grant');
     Route::post('/assignments/{assignment}/revoke', [WorkspaceController::class, 'revoke'])->whereNumber('assignment')->name('assignments.revoke');
     Route::post('/accounts/{user}/status', [WorkspaceController::class, 'accountStatus'])->whereNumber('user')->name('accounts.status');
+
+    Route::get('/periods', [PeriodController::class, 'index'])->name('periods.index');
+    Route::post('/periods', [PeriodController::class, 'create'])->name('periods.create');
+    Route::get('/periods/{period}', [PeriodController::class, 'show'])->whereNumber('period')->name('periods.show');
+    Route::post('/periods/{period}/schedule', [PeriodController::class, 'update'])->whereNumber('period')->name('periods.update');
+    Route::post('/periods/{period}/open', [PeriodController::class, 'open'])->whereNumber('period')->name('periods.open');
+    Route::post('/periods/{period}/units/{unitPeriod}/close', [PeriodController::class, 'close'])->whereNumber('period')->whereNumber('unitPeriod')->name('periods.close');
+    Route::post('/periods/{period}/units/{unitPeriod}/reopen', [PeriodController::class, 'requestReopen'])->whereNumber('period')->whereNumber('unitPeriod')->name('periods.reopen');
+    Route::post('/periods/{period}/requests/{authorization}/decide', [PeriodController::class, 'decide'])->whereNumber('period')->whereNumber('authorization')->name('periods.decide');
+    Route::post('/periods/{period}/units/{unitPeriod}/select', [PeriodController::class, 'select'])->whereNumber('period')->whereNumber('unitPeriod')->name('periods.select');
 });

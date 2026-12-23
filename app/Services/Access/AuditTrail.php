@@ -2,7 +2,9 @@
 
 namespace App\Services\Access;
 
+use App\Enums\PeriodStatus;
 use App\Models\AuditLog;
+use App\Models\UnitPeriod;
 use Illuminate\Support\Str;
 
 class AuditTrail
@@ -28,6 +30,34 @@ class AuditTrail
             'object_id' => $objectId,
             'correlation_id' => (string) Str::uuid(),
             'changes' => $safe === [] ? null : $safe,
+            'occurred_at' => now('UTC'),
+        ]);
+    }
+
+    /**
+     * Only validated period-operation metadata. The reopening rationale is
+     * stored in authorization_requests; audit keeps its immutable reference.
+     */
+    public function period(string $action, int $actorId, int $assignmentId, int $unitId, int $periodId, ?UnitPeriod $unitPeriod = null, ?PeriodStatus $from = null, ?PeriodStatus $to = null, ?int $requestId = null, ?string $closureReason = null): AuditLog
+    {
+        $changes = array_filter([
+            'assignment_id' => $assignmentId,
+            'academic_period_id' => $periodId,
+            'from_status' => $from?->value,
+            'to_status' => $to?->value,
+            'authorization_request_id' => $requestId,
+            'closure_reason' => $closureReason,
+        ], fn ($value) => $value !== null);
+
+        return AuditLog::query()->forceCreate([
+            'actor_user_id' => $actorId,
+            'unit_period_id' => $unitPeriod?->id,
+            'unit_id' => $unitId,
+            'action' => $action,
+            'object_type' => $unitPeriod ? 'unit_period' : 'academic_period',
+            'object_id' => $unitPeriod?->id ?? $periodId,
+            'correlation_id' => (string) Str::uuid(),
+            'changes' => $changes,
             'occurred_at' => now('UTC'),
         ]);
     }

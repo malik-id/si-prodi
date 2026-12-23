@@ -22,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(Login::class, function (Login $event): void {
             if (request()->hasSession()) {
-                request()->session()->forget('siprodi.assignment_id');
+                request()->session()->forget(['siprodi.assignment_id', 'siprodi.unit_period_id']);
             }
 
             app(AuditTrail::class)->record('auth.credentials_accepted', 'authentication', null, (int) $event->user->getAuthIdentifier());
@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(Logout::class, function (Logout $event): void {
             if (request()->hasSession()) {
-                request()->session()->forget('siprodi.assignment_id');
+                request()->session()->forget(['siprodi.assignment_id', 'siprodi.unit_period_id']);
             }
 
             app(AuditTrail::class)->record('auth.logout', 'authentication', null, $event->user ? (int) $event->user->getAuthIdentifier() : null);

@@ -84,6 +84,7 @@ class AccessResolver
         $units = OrganizationalUnit::query()->where('university_id', $universityId)->get()->keyBy('id');
         $parents = $this->effectiveParents($universityId, $at);
         $includeInactive = in_array($permission, ['organization.read', 'organization.manage', 'role.assign', 'account.manage', 'audit.security.read'], true);
+        $includeInactive = $includeInactive || ($assignment->role->code === RoleCode::SuperAdmin && in_array($permission, ['period.read', 'period.manage'], true));
         $result = [];
 
         foreach ($units as $unit) {

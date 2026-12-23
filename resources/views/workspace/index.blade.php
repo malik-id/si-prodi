@@ -19,6 +19,7 @@
     @if($selected)<p><strong>Konteks aktif:</strong> {{ $selected->role->name }} · {{ $selected->unit->name }}</p>@endif
 </section>
 @if($selected)
+    <section class="card"><h2>Periode akademik</h2><p>Pilih periode dan unit kerja semester. Periode tertutup hanya dapat dibuka melalui otorisasi.</p><a class="button" href="{{ route('workspace.periods.index') }}">Kelola / lihat periode</a></section>
     <section class="card">
         <h2>Master organisasi</h2>
         <div class="table-wrap">

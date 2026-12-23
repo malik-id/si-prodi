@@ -61,7 +61,7 @@ class AccessCatalogSeeder extends Seeder
                 // Conservative starter matrix. All future business permissions
                 // remain ungranted until their own workflow and scope reviews.
                 if ($roleCode === RoleCode::SuperAdmin) {
-                    foreach (['organization.manage', 'role.assign', 'account.manage', 'period.manage', 'audit.security.read'] as $permission) {
+                    foreach (['organization.manage', 'role.assign', 'account.manage', 'period.manage', 'period.reopen', 'audit.security.read'] as $permission) {
                         $this->grant($role, $permission, PermissionScope::Descendants);
                     }
                 }
