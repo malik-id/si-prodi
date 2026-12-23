@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\PlanningController;
+use App\Http\Controllers\ProgramExecutionController;
 use App\Http\Controllers\ProposalReviewController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureWorkspaceAccess;
@@ -64,4 +65,9 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
     Route::get('/review/{unitPeriod}/{version}/artifacts/{format}', [ProposalReviewController::class, 'download'])->whereNumber('unitPeriod')->whereNumber('version')->whereIn('format', ['docx', 'pdf'])->name('review.download');
     Route::post('/review/{unitPeriod}/{version}/addendum', [ProposalReviewController::class, 'requestAddendum'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.addendum.request');
     Route::post('/review/{unitPeriod}/{version}/addendum/{authorization}', [ProposalReviewController::class, 'decideAddendum'])->whereNumber('unitPeriod')->whereNumber('version')->whereNumber('authorization')->name('review.addendum.decide');
+
+    Route::get('/execution', [ProgramExecutionController::class, 'index'])->name('execution.index');
+    Route::get('/execution/{unitPeriod}', [ProgramExecutionController::class, 'show'])->whereNumber('unitPeriod')->name('execution.show');
+    Route::get('/execution/{unitPeriod}/{program}', [ProgramExecutionController::class, 'detail'])->whereNumber('unitPeriod')->whereNumber('program')->name('execution.detail');
+    Route::post('/execution/{unitPeriod}/{program}', [ProgramExecutionController::class, 'record'])->whereNumber('unitPeriod')->whereNumber('program')->name('execution.record');
 });
