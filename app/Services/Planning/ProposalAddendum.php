@@ -301,9 +301,11 @@ class ProposalAddendum
 
     private function hasExecution(int $unitPeriodId): bool
     {
-        return Schema::hasTable('program_realizations')
+        return (Schema::hasTable('program_realizations')
             && DB::table('program_realizations as r')->join('work_programs as p', 'p.id', '=', 'r.work_program_id')
-                ->where('p.unit_period_id', $unitPeriodId)->exists();
+                ->where('p.unit_period_id', $unitPeriodId)->exists())
+            || DB::table('authorization_requests')->where('unit_period_id', $unitPeriodId)
+                ->whereIn('request_type', ['CANCEL_PROGRAM', 'CORRECT_REALIZATION'])->where('status', 'PENDING')->exists();
     }
 
     private function reviewers(UnitPeriod $unit, int $requester): Collection

@@ -70,4 +70,6 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
     Route::get('/execution/{unitPeriod}', [ProgramExecutionController::class, 'show'])->whereNumber('unitPeriod')->name('execution.show');
     Route::get('/execution/{unitPeriod}/{program}', [ProgramExecutionController::class, 'detail'])->whereNumber('unitPeriod')->whereNumber('program')->name('execution.detail');
     Route::post('/execution/{unitPeriod}/{program}', [ProgramExecutionController::class, 'record'])->whereNumber('unitPeriod')->whereNumber('program')->name('execution.record');
+    Route::post('/execution/{unitPeriod}/{program}/changes', [ProgramExecutionController::class, 'requestChange'])->whereNumber('unitPeriod')->whereNumber('program')->name('execution.change.request');
+    Route::post('/execution/{unitPeriod}/{program}/changes/{authorization}', [ProgramExecutionController::class, 'decideChange'])->whereNumber('unitPeriod')->whereNumber('program')->whereNumber('authorization')->name('execution.change.decide');
 });

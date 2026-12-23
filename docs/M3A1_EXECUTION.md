@@ -34,3 +34,6 @@ Use the same localhost development environment and renderer as prior milestones.
 ## Validation
 
 Five additional ProposalWorkflowTest scenarios (154 total planned): append-only progression/hold/resume and 100% not complete; draft/other-unit/unassigned/revoked PIC and faculty/admin write denials; invalid status/date/progress/stale sequence and version; pending addendum and LPJ blocks; actual history blocks same-owner addendum. Existing end-to-end addendum scenario checks original denominator vs active additions/removals in monitoring. CI rolls back/reapplies nine foundation migrations on disposable MySQL and runs renderer/regressions, lint, audit and design verifier. Exact latest CI must pass before merge. No dependencies or design baseline files changed.
+
+## Security and next slice
+CI 51286997787 passed 154 tests / 1250 assertions and 117 Pint files after formatting correction, but Composer audit found a new high OpenSpout advisory. PR #10 remains unmerged. See [M3a.2 authorization and security gate](M3A2_REALIZATION_AUTHORIZATION.md).
