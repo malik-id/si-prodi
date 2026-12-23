@@ -13,9 +13,10 @@
 @else
     <section class="card">
         <div class="grid"><div><h3>Dokumen</h3>#{{ $document->id }} · Versi {{ $version->version_no }}</div><div><h3>Status versi</h3>{{ $version->status }}</div><div><h3>Kegiatan dalam draft</h3>{{ $programs->where('disposition','INCLUDED')->count() }}</div><div><h3>Tenggat usulan (WITA)</h3>{{ $unit->academicPeriod->proposal_due_at?->timezone(config('siprodi.display_timezone'))->format('d/m/Y H:i') ?? 'Belum ditetapkan' }}</div></div>
-        <p class="sub">Draft tidak merupakan pengesahan. Persetujuan dan revisi resmi belum tersedia pada M2a.</p>
+        <p class="sub">Pengajuan dan review pilot tersedia. Pengesahan akhir masih diblokir sampai artefak tervalidasi.</p>
         <a class="button" href="{{ route('workspace.planning.preview', $unit->id) }}">Pratinjau dokumen</a>
-        @if($issues)<div class="alert"><strong>Catatan kelengkapan awal</strong><ul>@foreach($issues as $issue)<li>{{ $issue }}</li>@endforeach</ul></div>@else<p class="sub">Pemeriksaan isi dasar terpenuhi; bukan izin pengajuan atau persetujuan.</p>@endif
+        <a class="button" href="{{ route('workspace.review.show', [$unit->id, $version->id]) }}">Pengajuan dan riwayat review</a>
+        @if($issues)<div class="alert"><strong>Catatan kelengkapan awal</strong><ul>@foreach($issues as $issue)<li>{{ $issue }}</li>@endforeach</ul></div>@elseif($version->status === 'DRAFT')<p class="sub">Pemeriksaan isi dasar terpenuhi; bukan izin pengajuan atau persetujuan.</p>@else<p class="sub">Isi versi terkunci; pratinjau memakai snapshot pengajuan.</p>@endif
     </section>
     <section class="card"><h2>Narasi usulan</h2>
         @if($editable)

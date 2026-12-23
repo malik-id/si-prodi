@@ -22,6 +22,7 @@ class PlanningService
         private PlanningAccess $access,
         private PlanningCatalog $catalog,
         private AuditTrail $audit,
+        private ProposalSnapshot $snapshots,
     ) {}
 
     public function createDraft(User $actor, int $context, int $unitPeriodId): stdClass
@@ -229,16 +230,44 @@ class PlanningService
         });
     }
 
-    public function preview(User $actor, int $context, UnitPeriod $unit): array
+    public function preview(User $actor, int $context, UnitPeriod $unit, ?int $versionId = null): array
     {
         $this->periods->requireUnit($actor, $context, $unit->academicPeriod, $unit->id, 'plan.read');
         $this->assertOwner($unit);
         $document = $this->document($unit);
-        $version = $document ? DB::table('document_versions')->where('document_id', $document->id)->orderByDesc('version_no')->first() : null;
+        $version = $document ? DB::table('document_versions')->where('document_id', $document->id)
+            ->when($versionId !== null, fn ($query) => $query->where('id', $versionId))->orderByDesc('version_no')->first() : null;
+
+        if ($versionId !== null && ! $version) {
+            throw new AuthorizationException;
+        }
+
+        $snapshot = null;
         $programs = collect();
         $narrative = [];
         $issues = [];
         $template = null;
+
+        if ($version && $version->status !== 'DRAFT') {
+            $snapshot = $this->snapshots->read($version, $unit);
+            $narrative = $snapshot['narrative'];
+            $template = (object) [
+                'id' => $snapshot['template_id'],
+                'sha256' => $snapshot['template_sha256'],
+                'display_config' => json_encode($snapshot['template'], JSON_THROW_ON_ERROR),
+            ];
+            $programs = collect($snapshot['programs'])->map(function (array $row): object {
+                $program = (object) $row;
+
+                foreach (['schedules', 'targets', 'participants', 'pics'] as $key) {
+                    $program->$key = collect($row[$key])->map(fn (array $child) => (object) $child);
+                }
+
+                return $program;
+            });
+
+            return compact('document', 'version', 'programs', 'narrative', 'issues', 'template', 'snapshot');
+        }
 
         if ($version) {
             $narrative = json_decode($version->narrative_json, true, 512, JSON_THROW_ON_ERROR);
@@ -286,7 +315,7 @@ class PlanningService
             }
         }
 
-        return compact('document', 'version', 'programs', 'narrative', 'issues', 'template');
+        return compact('document', 'version', 'programs', 'narrative', 'issues', 'template', 'snapshot');
     }
 
     private function children(Collection $programs): void

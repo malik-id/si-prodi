@@ -8,7 +8,8 @@
 <section class="card">
     <p class="sub">PRATINJAU PILOT — {{ $version->status }} — BUKAN DOKUMEN RESMI</p>
     <h1>{{ $templateConfig['title'] ?? 'Usulan Program Kerja Semester' }}</h1>
-    <h2>{{ $unit->unit->name }}</h2><p>{{ $unit->academicPeriod->label() }} · Versi {{ $version->version_no }}</p>
+    <h2>{{ $snapshot['unit_name'] ?? $unit->unit->name }}</h2><p>{{ $snapshot['period_label'] ?? $unit->academicPeriod->label() }} · Versi {{ $version->version_no }}</p>
+    @if($snapshot)<p>Snapshot pengajuan · cut-off {{ \Carbon\CarbonImmutable::parse($snapshot['cutoff_at'], 'UTC')->timezone(config('siprodi.display_timezone'))->format('d/m/Y H:i:s') }} WITA @if($snapshot['late_submission']) · Terlambat (pilot) @endif</p><p>Pengaju: {{ $snapshot['submitter_name'] }}</p>@endif
     <p class="sub">Template #{{ $version->template_version_id }} · {{ $templateConfig['note'] ?? 'Template belum ditetapkan.' }}</p>
 </section>
 @foreach($templateConfig['sections'] ?? [] as $section)
@@ -32,6 +33,10 @@
                 @endforeach
             @empty<p>Belum ada kegiatan yang disertakan.</p>@endforelse
         @else
+            @if($snapshot && $section['key'] === 'academic_context')
+                <p><strong>Rekap tercatat pada cut-off:</strong> {{ $snapshot['academic']['students'] }} catatan mahasiswa; {{ $snapshot['academic']['lecturers'] }} dosen unik ditugaskan. Angka tercatat bukan bukti kelengkapan populasi.</p>
+                <table><thead><tr><th>Angkatan</th><th>Jalur</th><th>Status</th><th>Jumlah</th></tr></thead><tbody>@forelse($snapshot['academic']['groups'] as $group)<tr><td>{{ $group['cohort_year'] }}</td><td>{{ $group['entry_path'] }}</td><td>{{ $group['status'] }}</td><td>{{ $group['total'] }}</td></tr>@empty<tr><td colspan="4">Belum ada catatan semester.</td></tr>@endforelse</tbody></table>
+            @endif
             <p style="white-space:pre-wrap">{{ ($narrative[$section['key']] ?? '') !== '' ? $narrative[$section['key']] : 'Belum diisi' }}</p>
         @endif
     </section>

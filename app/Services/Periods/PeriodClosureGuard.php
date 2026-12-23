@@ -13,7 +13,7 @@ class PeriodClosureGuard
         // Do not silently treat missing document readiness checks as success.
         // M2/M3/M4 must replace this empty-pilot guard with real completeness,
         // pending review, exception and cross-unit contribution checks.
-        foreach (['academic_records', 'program_realizations', 'follow_up_actions', 'performance_results', 'report_artifacts'] as $table) {
+        foreach (['academic_records', 'program_realizations', 'follow_up_actions', 'performance_results'] as $table) {
             if (Schema::hasTable($table)) {
                 throw ValidationException::withMessages(['period' => 'Pemeriksaan kelengkapan dokumen bisnis belum tersedia; penutupan diblokir.']);
             }

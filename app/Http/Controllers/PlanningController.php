@@ -66,11 +66,11 @@ class PlanningController extends Controller
         return view('workspace.planning.show', [...$data, 'unit' => $unit, 'context' => $context, 'editable' => $editable, 'categories' => $categories, 'templateReady' => $templateReady]);
     }
 
-    public function preview(Request $request, int $unitPeriod): View
+    public function preview(Request $request, int $unitPeriod, ?int $version = null): View
     {
         $context = $this->context($request);
         $unit = $this->target($request, $context, $unitPeriod);
-        $data = $this->plans->preview($request->user(), $context->id, $unit);
+        $data = $this->plans->preview($request->user(), $context->id, $unit, $version);
         abort_unless($data['version'], 404);
         $templateConfig = $data['template'] ? json_decode($data['template']->display_config, true, 512, JSON_THROW_ON_ERROR) : [];
 
