@@ -37,4 +37,7 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
     Route::post('/academic/{unitPeriod}/import', [AcademicController::class, 'preview'])->whereNumber('unitPeriod')->name('academic.preview');
     Route::get('/academic/{unitPeriod}/imports/{batch}', [AcademicController::class, 'batch'])->whereNumber('unitPeriod')->whereNumber('batch')->name('academic.batch');
     Route::post('/academic/{unitPeriod}/imports/{batch}/commit', [AcademicController::class, 'commit'])->whereNumber('unitPeriod')->whereNumber('batch')->name('academic.commit');
+
+    Route::post('/academic/{unitPeriod}/imports/{batch}/discard', [AcademicController::class, 'discard'])->whereNumber('unitPeriod')->whereNumber('batch')->name('academic.discard');
+    Route::post('/academic/{unitPeriod}/students/{record}/correct-status', [AcademicController::class, 'correct'])->whereNumber('unitPeriod')->whereNumber('record')->name('academic.correct');
 });

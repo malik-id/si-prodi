@@ -28,3 +28,7 @@ Preview menyimpan batch dan hasil validasi per baris tanpa membuat mahasiswa. Du
 ## Batasan
 
 XLSX, impor dosen/kurikulum, koreksi status dan master, pengaturan kamus status resmi, rekap kelengkapan populasi, snapshot LPJ, course_offerings/RPS, bulk export, purge preview, pengujian E2E dan review institusi belum selesai. Jangan mulai M2 seolah semua FR M1d selesai. Lanjut M1d.2 untuk melengkapi impor XLSX, proses koreksi dan retensi, sebelum gate fondasi M1 ditutup.
+
+## M1d.2 — Penyempurnaan impor dan koreksi status
+
+Perluasan PR yang sama. Lihat [M1D2_IMPORT_CORRECTIONS.md](M1D2_IMPORT_CORRECTIONS.md) untuk perilaku terbaru, template dan batasan. Keterangan di atas adalah riwayat implementasi M1d.1; dukungan format, dataset, dan koreksi di bagian batasan diperbarui oleh dokumen M1d.2.

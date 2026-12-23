@@ -2,22 +2,30 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AcademicImportDataset;
 use App\Enums\RoleCode;
 use App\Enums\UnitType;
 use App\Models\AcademicPeriod;
 use App\Models\Curriculum;
 use App\Models\CurriculumCohort;
+use App\Models\ImportBatch;
 use App\Models\ImportRow;
+use App\Models\Lecturer;
 use App\Models\LecturerAssignment;
 use App\Models\OrganizationalUnit;
 use App\Models\Student;
 use App\Models\StudentSemesterRecord;
+use App\Models\StudentStatusCorrection;
 use App\Models\UnitPeriod;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Services\Academic\AcademicAdministration;
+use App\Services\Academic\AcademicImport;
 use App\Services\Academic\AcademicReadService;
+use App\Services\Academic\ImportRetention;
 use App\Services\Academic\StudentCsvImport;
+use App\Services\Academic\StudentStatusCorrectionService;
+use App\Services\Academic\StudentStatusHistory;
 use App\Services\Access\AccessAdministration;
 use App\Services\Organization\OrganizationService;
 use App\Services\Periods\PeriodAdministration;
@@ -25,6 +33,8 @@ use Database\Seeders\AccessCatalogSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use Tests\TestCase;
 
 class AcademicTest extends TestCase
@@ -305,6 +315,218 @@ class AcademicTest extends TestCase
         $this->post('/workspace/academic/'.$this->siPeriod->id.'/master/student', $this->studentData())->assertForbidden();
     }
 
+    public function test_xlsx_import_keeps_text_identifiers_and_years(): void
+    {
+        $this->configure();
+        $batch = $this->workbook(AcademicImportDataset::Student, [
+            ['000124', 'Mahasiswa Excel', 2023, 'REGULAR', '', 'ACTIVE'],
+        ]);
+
+        $this->assertSame('VALIDATED', $batch->status);
+        $this->assertSame('STUDENT_SEMESTER_XLSX', $batch->dataset);
+        $this->assertSame(0, Student::query()->count());
+        $result = app(AcademicImport::class)->commit($this->operator, $this->operatorContext, $this->infPeriod->id, $batch->id);
+        $this->assertSame(1, $result->summary['imported']);
+        $this->assertDatabaseHas('students', ['nim' => '000124']);
+    }
+
+    public function test_xlsx_formula_and_numeric_identity_are_invalid(): void
+    {
+        $this->configure();
+        $batch = $this->workbook(AcademicImportDataset::Student, [
+            [124, 'Mahasiswa Numerik', 2023, 'REGULAR', '', 'ACTIVE'],
+            ['000125', '=1+1', 2023, 'REGULAR', '', 'ACTIVE'],
+        ]);
+
+        $this->assertSame(2, $batch->summary['invalid']);
+        $this->assertSame('PREVIEW', $batch->status);
+        $this->assertSame(0, ImportRow::query()->where('import_batch_id', $batch->id)->whereNotNull('normalized_payload')->count());
+        $this->expectException(ValidationException::class);
+        app(AcademicImport::class)->commit($this->operator, $this->operatorContext, $this->infPeriod->id, $batch->id);
+    }
+
+    public function test_xlsx_multiple_sheets_are_rejected(): void
+    {
+        $this->expectException(ValidationException::class);
+        $this->workbook(AcademicImportDataset::Curriculum, [['K2026', 'Kurikulum Simulasi', 2026]], true);
+    }
+
+    public function test_invalid_archive_cannot_be_imported_as_xlsx(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'siprodi-invalid-');
+
+        try {
+            file_put_contents($path, 'not an XLSX workbook');
+            $this->expectException(ValidationException::class);
+            app(AcademicImport::class)->preview($this->operator, $this->operatorContext, $this->infPeriod->id, $path, AcademicImportDataset::Student, 'xlsx');
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function test_curriculum_and_lecturer_master_imports_use_existing_validators(): void
+    {
+        $import = app(AcademicImport::class);
+        $curriculum = $this->workbook(AcademicImportDataset::Curriculum, [['K2026', 'Kurikulum Simulasi 2026', 2026]]);
+        $import->commit($this->operator, $this->operatorContext, $this->infPeriod->id, $curriculum->id);
+
+        $lecturer = $this->csvDataset(AcademicImportDataset::Lecturer, "D001,001234,Dosen Simulasi,S2,Lektor\n");
+        $import->commit($this->operator, $this->operatorContext, $this->infPeriod->id, $lecturer->id);
+
+        $this->assertDatabaseHas('curricula', ['unit_id' => $this->inf->id, 'code' => 'K2026']);
+        $this->assertDatabaseHas('lecturers', ['homebase_unit_id' => $this->inf->id, 'nidn' => '001234']);
+        $this->assertSame(0, LecturerAssignment::query()->count());
+        $this->assertSame(0, CurriculumCohort::query()->count());
+        $duplicate = $this->csvDataset(AcademicImportDataset::Lecturer, "D001,001234,Dosen Simulasi,S2,Lektor\n");
+        $this->assertSame(1, $duplicate->summary['duplicate']);
+    }
+
+    public function test_lecturer_duplicate_nidn_within_file_is_rejected(): void
+    {
+        $batch = $this->csvDataset(AcademicImportDataset::Lecturer, "D001,001234,Dosen A,S2,Lektor\nD002,001234,Dosen B,S2,Lektor\n");
+
+        $this->assertSame('PREVIEW', $batch->status);
+        $this->assertSame(1, $batch->summary['invalid']);
+        $this->assertSame(0, Lecturer::query()->count());
+        $this->assertSame(0, ImportRow::query()->where('import_batch_id', $batch->id)->whereNotNull('normalized_payload')->count());
+    }
+
+    public function test_expired_preview_cannot_commit_and_operator_purge_retains_metadata(): void
+    {
+        $this->configure();
+        $batch = $this->preview("000124,Mahasiswa Simulasi,2023,REGULAR,,ACTIVE\n");
+        $this->travel(25)->hours();
+
+        try {
+            app(AcademicImport::class)->commit($this->operator, $this->operatorContext, $this->infPeriod->id, $batch->id);
+            $this->fail('Expired preview was committed.');
+        } catch (ValidationException) {
+            $this->assertSame(0, Student::query()->count());
+        }
+
+        $this->assertSame(1, app(ImportRetention::class)->purgeExpired());
+        $this->assertSame(0, app(ImportRetention::class)->purgeExpired());
+        $this->assertSame('FAILED', $batch->fresh()->status);
+        $this->assertSame('EXPIRED', $batch->fresh()->summary['retention_reason']);
+        $this->assertNull(ImportRow::query()->where('import_batch_id', $batch->id)->sole()->normalized_payload);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'academic.import_expired', 'actor_user_id' => null, 'object_id' => $batch->id]);
+    }
+
+    public function test_owner_can_discard_preview_and_commit_is_blocked(): void
+    {
+        $this->configure();
+        $batch = $this->preview("000124,Mahasiswa Simulasi,2023,REGULAR,,ACTIVE\n");
+        app(ImportRetention::class)->discard($this->operator, $this->operatorContext, $this->infPeriod, $batch->id);
+
+        $this->assertSame('DISCARDED', $batch->fresh()->summary['retention_reason']);
+        $this->assertNull(ImportRow::query()->where('import_batch_id', $batch->id)->sole()->normalized_payload);
+        $this->expectException(ValidationException::class);
+        app(AcademicImport::class)->commit($this->operator, $this->operatorContext, $this->infPeriod->id, $batch->id);
+    }
+
+    public function test_import_batch_cannot_be_read_or_discarded_by_another_operator(): void
+    {
+        $this->configure();
+        $batch = $this->preview("000124,Mahasiswa Simulasi,2023,REGULAR,,ACTIVE\n");
+        $other = $this->account(RoleCode::ProgramAdmin, $this->inf, 'other-importer');
+        $context = $this->assignment($other)->id;
+        $this->actingAs($other)->withSession(['siprodi.assignment_id' => $context]);
+
+        $this->get('/workspace/academic/'.$this->infPeriod->id.'/imports/'.$batch->id)->assertNotFound();
+        $this->post('/workspace/academic/'.$this->infPeriod->id.'/imports/'.$batch->id.'/discard')->assertNotFound();
+        $this->assertSame('VALIDATED', $batch->fresh()->status);
+    }
+
+    public function test_status_correction_preserves_original_and_cutoff_recap(): void
+    {
+        $this->configure();
+        $record = $this->register()['record'];
+        $before = now('UTC');
+        $head = $this->account(RoleCode::HeadOfProgram, $this->inf, 'correction-head');
+        $context = $this->assignment($head)->id;
+        $this->travel(2)->seconds();
+        $correction = app(StudentStatusCorrectionService::class)->correct($head, $context, $this->infPeriod->id, $record->id, $this->correctionData());
+        $read = app(AcademicReadService::class);
+
+        $this->assertSame('ACTIVE', $record->fresh()->status);
+        $this->assertSame('ACTIVE', $correction->previous_status);
+        $this->assertSame('LEAVE', $correction->new_status);
+        $this->assertSame('ACTIVE', $read->summary($head, $context, $this->period, $this->infPeriod->id, $before)['groups']->sole()->status);
+        $this->assertSame('LEAVE', $read->summary($head, $context, $this->period, $this->infPeriod->id, now('UTC'))['groups']->sole()->status);
+        $this->assertSame('LEAVE', app(StudentStatusHistory::class)->effective($record, now('UTC')));
+        $this->assertFalse($this->register(['status' => 'LEAVE'])['created']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'academic.student_status_corrected', 'object_id' => $correction->id]);
+        $this->actingAs($head)->withSession(['siprodi.assignment_id' => $context])
+            ->get('/workspace/academic/'.$this->infPeriod->id)->assertOk()->assertSee('Riwayat koreksi');
+    }
+
+    public function test_status_correction_rejects_stale_expected_status(): void
+    {
+        $this->configure();
+        $record = $this->register()['record'];
+        $head = $this->account(RoleCode::HeadOfProgram, $this->inf, 'correction-head');
+        $context = $this->assignment($head)->id;
+        $service = app(StudentStatusCorrectionService::class);
+        $service->correct($head, $context, $this->infPeriod->id, $record->id, $this->correctionData());
+
+        $this->expectException(ValidationException::class);
+        $service->correct($head, $context, $this->infPeriod->id, $record->id, $this->correctionData());
+    }
+
+    public function test_operator_without_correction_mandate_cannot_correct_status(): void
+    {
+        $this->configure();
+        $record = $this->register()['record'];
+        $this->actingAs($this->operator)->withSession(['siprodi.assignment_id' => $this->operatorContext])
+            ->post('/workspace/academic/'.$this->infPeriod->id.'/students/'.$record->id.'/correct-status', $this->correctionData())->assertForbidden();
+
+        $this->assertSame(0, StudentStatusCorrection::query()->count());
+    }
+
+    private function correctionData(): array
+    {
+        return ['expected_status' => 'ACTIVE', 'new_status' => 'LEAVE', 'reason_code' => 'SOURCE_CORRECTION'];
+    }
+
+    private function workbook(AcademicImportDataset $dataset, array $rows, bool $extraSheet = false): ImportBatch
+    {
+        $path = tempnam(sys_get_temp_dir(), 'siprodi-xlsx-');
+        $writer = new Writer;
+
+        try {
+            $writer->openToFile($path);
+            $writer->addRow(Row::fromValues($dataset->headers()));
+
+            foreach ($rows as $row) {
+                $writer->addRow(Row::fromValues($row));
+            }
+
+            if ($extraSheet) {
+                $writer->addNewSheetAndMakeItCurrent();
+                $writer->addRow(Row::fromValues(['Extra']));
+            }
+
+            $writer->close();
+
+            return app(AcademicImport::class)->preview($this->operator, $this->operatorContext, $this->infPeriod->id, $path, $dataset, 'xlsx');
+        } finally {
+            unlink($path);
+        }
+    }
+
+    private function csvDataset(AcademicImportDataset $dataset, string $rows): ImportBatch
+    {
+        $path = tempnam(sys_get_temp_dir(), 'siprodi-dataset-');
+
+        try {
+            file_put_contents($path, implode(',', $dataset->headers())."\n".$rows);
+
+            return app(AcademicImport::class)->preview($this->operator, $this->operatorContext, $this->infPeriod->id, $path, $dataset);
+        } finally {
+            unlink($path);
+        }
+    }
+
     private function configure(): void
     {
         $this->academic->curriculum($this->operator, $this->operatorContext, $this->infPeriod->id, $this->curriculumData());
@@ -331,7 +553,7 @@ class AcademicTest extends TestCase
         return $this->academic->student($this->operator, $this->operatorContext, $this->infPeriod->id, $this->studentData($override));
     }
 
-    private function preview(string $rows): \App\Models\ImportBatch
+    private function preview(string $rows): ImportBatch
     {
         $path = tempnam(sys_get_temp_dir(), 'siprodi-csv-');
         try {

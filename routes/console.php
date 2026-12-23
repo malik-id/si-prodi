@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\University;
+use App\Services\Academic\ImportRetention;
 use App\Services\Access\AccessAdministration;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -71,3 +72,11 @@ Artisan::command('siprodi:bootstrap-admin {university : Kode universitas}', func
 
     return 0;
 })->purpose('Membuat administrator akar pertama secara interaktif di lingkungan lokal');
+
+
+Artisan::command('academic:purge-expired-imports', function (ImportRetention $retention) {
+    $count = $retention->purgeExpired();
+    $this->info($count.' batch kedaluwarsa dibersihkan.');
+
+    return 0;
+})->purpose('Bersihkan payload preview kedaluwarsa pada MySQL lokal pengembangan');

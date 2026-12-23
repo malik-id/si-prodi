@@ -28,7 +28,7 @@ class AccessCatalogSeeder extends Seeder
             $codes = [
                 'organization.read', 'organization.manage', 'role.assign', 'account.manage',
                 'period.read', 'period.manage', 'period.reopen',
-                'academic.read', 'academic.manage', 'academic.import', 'academic.export_sensitive', 'academic.assign_lecturer',
+                'academic.read', 'academic.manage', 'academic.import', 'academic.export_sensitive', 'academic.assign_lecturer', 'academic.correct_status',
                 'plan.read', 'plan.edit', 'plan.submit', 'plan.review', 'plan.decide', 'plan.revise',
                 'program.execute', 'program.assign', 'program.cancel', 'program.correct', 'contribution.edit',
                 'evidence.upload', 'evidence.read', 'evidence.download', 'evidence.verify', 'evidence.replace',
@@ -62,6 +62,10 @@ class AccessCatalogSeeder extends Seeder
                     foreach (['academic.read', 'academic.manage', 'academic.import', 'academic.assign_lecturer'] as $permission) {
                         $this->grant($role, $permission, PermissionScope::Self);
                     }
+                }
+
+                if ($roleCode === RoleCode::HeadOfProgram) {
+                    $this->grant($role, 'academic.correct_status', PermissionScope::Self);
                 }
 
                 if (in_array($roleCode, [RoleCode::Dean, RoleCode::FacultyAdmin, RoleCode::FacultyQuality], true)) {

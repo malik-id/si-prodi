@@ -96,7 +96,7 @@ class AccessTest extends TestCase
         $this->seed(AccessCatalogSeeder::class);
 
         $this->assertSame(9, Role::query()->count());
-        $this->assertSame(45, $permissions);
+        $this->assertSame(46, $permissions);
         $this->assertSame($permissions, Permission::query()->count());
         $this->assertSame($grants, RolePermission::query()->count());
         $this->assertSame($users, User::query()->count());

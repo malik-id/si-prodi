@@ -17,6 +17,8 @@ use Illuminate\Validation\ValidationException;
  */
 class StudentRecordWriter
 {
+    public function __construct(private StudentStatusHistory $history) {}
+
     public function inspect(UnitPeriod $unitPeriod, array $input): array
     {
         if ($unitPeriod->unit->unit_type !== UnitType::StudyProgram) {
@@ -73,7 +75,7 @@ class StudentRecordWriter
             ->where('student_id', $student->id)->where('academic_period_id', $unitPeriod->academic_period_id)->first() : null;
 
         if ($existing && ($existing->unit_period_id !== $unitPeriod->id
-            || $existing->curriculum_id !== $curriculum->id || $existing->status !== $data['status'])) {
+            || $existing->curriculum_id !== $curriculum->id || $this->history->effective($existing, now('UTC')) !== $data['status'])) {
             $this->reject('status', 'Catatan semester berbeda sudah ada; koreksi memerlukan prosedur terotorisasi.');
         }
 

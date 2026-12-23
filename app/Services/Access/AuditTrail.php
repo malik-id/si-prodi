@@ -62,9 +62,9 @@ class AuditTrail
         ]);
     }
 
-    public function academic(string $action, string $objectType, int $objectId, int $actorId, int $assignmentId, UnitPeriod $unitPeriod, array $counts = []): AuditLog
+    public function academic(string $action, string $objectType, int $objectId, ?int $actorId, ?int $assignmentId, UnitPeriod $unitPeriod, array $counts = []): AuditLog
     {
-        $safe = array_filter(array_intersect_key($counts, array_flip(['valid', 'invalid', 'duplicate', 'imported'])), fn ($value) => is_int($value));
+        $safe = array_filter(array_intersect_key($counts, array_flip(['valid', 'invalid', 'duplicate', 'imported', 'purged'])), fn ($value) => is_int($value));
 
         return AuditLog::query()->forceCreate([
             'actor_user_id' => $actorId,

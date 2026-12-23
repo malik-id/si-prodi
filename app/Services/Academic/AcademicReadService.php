@@ -13,10 +13,11 @@ use App\Services\Periods\PeriodAccess;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class AcademicReadService
 {
-    public function __construct(private PeriodAccess $periods, private AccessResolver $resolver) {}
+    public function __construct(private PeriodAccess $periods, private AccessResolver $resolver, private StudentStatusHistory $history) {}
 
     public function units(User $actor, int $context, AcademicPeriod $period, int $targetId): Collection
     {
@@ -47,10 +48,13 @@ class AcademicReadService
         $instant = $cutoff->copy()->utc()->format('Y-m-d H:i:s.u');
         $students = StudentSemesterRecord::query()->whereIn('student_semester_records.unit_period_id', $ids)
             ->where('student_semester_records.observed_at', '<=', $instant);
-        $groups = (clone $students)->join('students', 'students.id', '=', 'student_semester_records.student_id')
-            ->selectRaw('students.cohort_year, students.entry_path, student_semester_records.status, COUNT(*) AS total')
-            ->groupBy('students.cohort_year', 'students.entry_path', 'student_semester_records.status')
-            ->orderBy('students.cohort_year')->get();
+        $facts = $this->history->withEffectiveStatus((clone $students)
+            ->join('students', 'students.id', '=', 'student_semester_records.student_id')
+            ->select('students.cohort_year', 'students.entry_path'), $cutoff);
+        $groups = DB::query()->fromSub($facts, 'facts')
+            ->selectRaw('cohort_year, entry_path, effective_status AS status, COUNT(*) AS total')
+            ->groupBy('cohort_year', 'entry_path', 'effective_status')
+            ->orderBy('cohort_year')->get();
         $lecturers = LecturerAssignment::query()->whereIn('unit_period_id', $ids)->where('created_at', '<=', $instant);
 
         return [

@@ -2,25 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AcademicImportDataset;
 use App\Enums\EntryPath;
 use App\Enums\StudentStatus;
 use App\Models\AcademicPeriod;
 use App\Models\Curriculum;
 use App\Models\CurriculumCohort;
 use App\Models\CurriculumCourse;
+use App\Models\ImportBatch;
 use App\Models\ImportRow;
 use App\Models\Lecturer;
 use App\Models\LecturerAssignment;
 use App\Models\StudentSemesterRecord;
+use App\Models\StudentStatusCorrection;
 use App\Models\UnitPeriod;
 use App\Models\UserRoleAssignment;
-use App\Services\Access\AccessResolver;
 use App\Services\Academic\AcademicAdministration;
+use App\Services\Academic\AcademicImport;
 use App\Services\Academic\AcademicReadService;
-use App\Services\Academic\StudentCsvImport;
+use App\Services\Academic\ImportRetention;
+use App\Services\Academic\StudentStatusCorrectionService;
+use App\Services\Academic\StudentStatusHistory;
+use App\Services\Access\AccessResolver;
 use App\Services\Periods\PeriodAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AcademicController extends Controller
@@ -30,7 +37,10 @@ class AcademicController extends Controller
         private PeriodAccess $periods,
         private AcademicReadService $read,
         private AcademicAdministration $admin,
-        private StudentCsvImport $imports,
+        private AcademicImport $imports,
+        private ImportRetention $retention,
+        private StudentStatusHistory $history,
+        private StudentStatusCorrectionService $corrections,
     ) {}
 
     public function index(Request $request): View
@@ -60,6 +70,7 @@ class AcademicController extends Controller
         $detailed = $this->read->detailed($actor, $context->id, $unit);
         $canManage = $detailed && $this->permitted($request, $context, $unit, 'academic.manage');
         $canImport = $canManage && $this->permitted($request, $context, $unit, 'academic.import');
+        $canCorrect = $canManage && $this->permitted($request, $context, $unit, 'academic.correct_status');
         $canAssign = $this->permitted($request, $context, $unit, 'academic.assign_lecturer');
         $snapshot = $unit->academicPeriod->unitPeriods()->with('unit')->get()->keyBy('id');
         $chain = $this->periods->path($unit, $snapshot, $unit->academicPeriod);
@@ -71,6 +82,8 @@ class AcademicController extends Controller
         $students = collect();
         $lecturers = collect();
         $assignments = collect();
+        $correctionHistory = collect();
+        $batches = collect();
 
         if ($detailed) {
             $curricula = Curriculum::query()->where('unit_id', $unit->unit_id)->orderBy('code')->get();
@@ -82,11 +95,21 @@ class AcademicController extends Controller
                 ->join('courses', 'courses.id', '=', 'curriculum_courses.course_id')
                 ->select('curriculum_courses.*', 'curricula.code as curriculum_code', 'courses.code as course_code', 'courses.name as course_name')
                 ->orderBy('curriculum_id')->orderBy('semester_no')->paginate(25, ['*'], 'courses');
-            $students = StudentSemesterRecord::query()->where('student_semester_records.unit_period_id', $unit->id)
+            $studentQuery = StudentSemesterRecord::query()->where('student_semester_records.unit_period_id', $unit->id)
+                ->where('student_semester_records.observed_at', '<=', $cutoff->format('Y-m-d H:i:s.u'))
                 ->join('students', 'students.id', '=', 'student_semester_records.student_id')
                 ->leftJoin('curricula', 'curricula.id', '=', 'student_semester_records.curriculum_id')
                 ->select('student_semester_records.*', 'students.nim', 'students.name', 'students.cohort_year', 'students.entry_path', 'curricula.code as curriculum_code')
-                ->orderBy('students.nim')->paginate(25, ['*'], 'students');
+                ->orderBy('students.nim');
+            $students = $this->history->withEffectiveStatus($studentQuery, $cutoff)->paginate(25, ['*'], 'students');
+            $correctionHistory = StudentStatusCorrection::query()->whereIn('student_semester_record_id', $students->pluck('id'))
+                ->where('recorded_at', '<=', $cutoff->format('Y-m-d H:i:s.u'))->orderByDesc('recorded_at')->orderByDesc('id')->get()->groupBy('student_semester_record_id');
+
+            if ($canImport) {
+                $batches = ImportBatch::query()->where('unit_period_id', $unit->id)->where('requested_by', $actor->id)
+                    ->orderByDesc('id')->paginate(15, ['*'], 'imports');
+            }
+
             $lecturers = Lecturer::query()->where('homebase_unit_id', $unit->unit_id)->orderBy('personnel_code')->paginate(25, ['*'], 'lecturers');
             $assignments = LecturerAssignment::query()->where('lecturer_assignments.unit_period_id', $unit->id)
                 ->join('lecturers', 'lecturers.id', '=', 'lecturer_assignments.lecturer_id')
@@ -96,8 +119,10 @@ class AcademicController extends Controller
 
         $paths = EntryPath::cases();
         $statuses = StudentStatus::cases();
+        $datasets = AcademicImportDataset::cases();
+        $reasons = StudentStatusCorrectionService::REASONS;
 
-        return view('workspace.academic.show', compact('context', 'unit', 'summary', 'cutoff', 'detailed', 'canManage', 'canImport', 'canAssign', 'isOpen', 'curricula', 'mappings', 'courses', 'students', 'lecturers', 'assignments', 'paths', 'statuses'));
+        return view('workspace.academic.show', compact('context', 'unit', 'summary', 'cutoff', 'detailed', 'canManage', 'canImport', 'canAssign', 'isOpen', 'curricula', 'mappings', 'courses', 'students', 'lecturers', 'assignments', 'paths', 'statuses', 'datasets', 'reasons', 'canCorrect', 'correctionHistory', 'batches'));
     }
 
     public function store(Request $request, int $unitPeriod, string $kind): RedirectResponse
@@ -123,8 +148,12 @@ class AcademicController extends Controller
     {
         $context = $this->context($request);
         $unit = $this->target($request, $context, $unitPeriod);
-        $file = $request->validate(['csv' => ['required', 'file', 'max:512', 'extensions:csv']])['csv'];
-        $batch = $this->imports->preview($request->user(), $context->id, $unit->id, $file->getRealPath());
+        $data = $request->validate([
+            'dataset' => ['required', Rule::enum(AcademicImportDataset::class)],
+            'file' => ['required', 'file', 'max:512', 'extensions:csv,xlsx'],
+        ]);
+        $file = $data['file'];
+        $batch = $this->imports->preview($request->user(), $context->id, $unit->id, $file->getRealPath(), AcademicImportDataset::from($data['dataset']), strtolower($file->getClientOriginalExtension()));
 
         return redirect()->route('workspace.academic.batch', [$unit->id, $batch->id])->with('status', 'Preview selesai; data belum masuk catatan semester.');
     }
@@ -138,7 +167,9 @@ class AcademicController extends Controller
         // are sufficient for the operator to locate the original row.
         $rows = ImportRow::query()->where('import_batch_id', $record->id)->orderBy('row_no')->paginate(50);
 
-        return view('workspace.academic.batch', compact('unit', 'record', 'rows'));
+        $expired = ImportRetention::expired($record);
+
+        return view('workspace.academic.batch', compact('unit', 'record', 'rows', 'expired'));
     }
 
     public function commit(Request $request, int $unitPeriod, int $batch): RedirectResponse
@@ -148,6 +179,24 @@ class AcademicController extends Controller
         $record = $this->imports->commit($request->user(), $context->id, $unit->id, $batch);
 
         return redirect()->route('workspace.academic.batch', [$unit->id, $record->id])->with('status', 'Impor selesai.');
+    }
+
+    public function discard(Request $request, int $unitPeriod, int $batch): RedirectResponse
+    {
+        $context = $this->context($request);
+        $unit = $this->target($request, $context, $unitPeriod);
+        $this->retention->discard($request->user(), $context->id, $unit, $batch);
+
+        return redirect()->route('workspace.academic.batch', [$unit->id, $batch])->with('status', 'Payload sementara dibersihkan.');
+    }
+
+    public function correct(Request $request, int $unitPeriod, int $record): RedirectResponse
+    {
+        $context = $this->context($request);
+        $unit = $this->target($request, $context, $unitPeriod);
+        $this->corrections->correct($request->user(), $context->id, $unit->id, $record, $request->only(['expected_status', 'new_status', 'reason_code']));
+
+        return redirect()->route('workspace.academic.show', $unit->id)->with('status', 'Koreksi status tercatat; fakta awal tetap tersimpan.');
     }
 
     private function target(Request $request, UserRoleAssignment $context, int $id): UnitPeriod

@@ -2,6 +2,7 @@
 
 namespace App\Services\Academic;
 
+use App\Enums\AcademicImportDataset;
 use App\Enums\EntryPath;
 use App\Enums\UnitType;
 use App\Models\Course;
@@ -25,6 +26,7 @@ class AcademicAdministration
     public function __construct(
         private AcademicWriteGuard $guard,
         private StudentRecordWriter $students,
+        private MasterRecordWriter $masters,
         private PeriodAccess $access,
         private AuditTrail $audit,
     ) {}
@@ -32,27 +34,14 @@ class AcademicAdministration
     public function curriculum(User $actor, int $context, int $unitPeriodId, array $input): Curriculum
     {
         return $this->program($actor, $context, $unitPeriodId, function (UnitPeriod $unit) use ($actor, $context, $input): Curriculum {
-            $data = Validator::make($input, [
-                'code' => ['required', 'string', 'max:191'],
-                'name' => ['required', 'string', 'max:191'],
-                'effective_year' => ['required', 'integer', 'between:1900,2199'],
-            ])->validate();
-            $code = AcademicInput::code($data['code']);
-            $values = ['name' => trim($data['name']), 'effective_year' => (int) $data['effective_year']];
-            $record = Curriculum::query()->where('unit_id', $unit->unit_id)->where('code', $code)->first();
+            $dataset = AcademicImportDataset::Curriculum;
+            $result = $this->masters->persist($unit, $dataset, $this->masters->inspect($unit, $dataset, $input));
 
-            if ($record) {
-                if ($record->name !== $values['name'] || $record->effective_year !== $values['effective_year'] || ! $record->active) {
-                    $this->reject('code', 'Kode kurikulum sudah memiliki definisi berbeda.');
-                }
-
-                return $record;
+            if ($result['created']) {
+                $this->audit->academic('academic.curriculum_created', 'curriculum', $result['record']->id, $actor->id, $context, $unit);
             }
 
-            $record = Curriculum::query()->forceCreate(['unit_id' => $unit->unit_id, 'code' => $code, ...$values, 'active' => true]);
-            $this->audit->academic('academic.curriculum_created', 'curriculum', $record->id, $actor->id, $context, $unit);
-
-            return $record;
+            return $result['record'];
         });
     }
 
@@ -145,38 +134,14 @@ class AcademicAdministration
     public function lecturer(User $actor, int $context, int $unitPeriodId, array $input): Lecturer
     {
         return $this->program($actor, $context, $unitPeriodId, function (UnitPeriod $unit) use ($actor, $context, $input): Lecturer {
-            $data = Validator::make($input, [
-                'personnel_code' => ['required', 'string'],
-                'nidn' => ['nullable', 'string', 'regex:/\A[0-9]{1,20}\z/'],
-                'name' => ['required', 'string', 'max:191'],
-                'education' => ['nullable', 'string', 'max:191'],
-                'academic_rank' => ['nullable', 'string', 'max:191'],
-            ])->validate();
-            $code = AcademicInput::code($data['personnel_code'], 'personnel_code');
-            $values = [
-                'nidn' => $data['nidn'] ?? null, 'name' => trim($data['name']),
-                'education' => $data['education'] ?? null, 'academic_rank' => $data['academic_rank'] ?? null,
-            ];
-            $existing = Lecturer::query()->where('university_id', $unit->university_id)->where('personnel_code', $code)->first();
-            $nidnConflict = $values['nidn'] !== null && Lecturer::query()->where('university_id', $unit->university_id)
-                ->where('nidn', $values['nidn'])->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))->exists();
+            $dataset = AcademicImportDataset::Lecturer;
+            $result = $this->masters->persist($unit, $dataset, $this->masters->inspect($unit, $dataset, $input));
 
-            if ($nidnConflict || ($existing && ($existing->homebase_unit_id !== $unit->unit_id
-                || ! $existing->active || collect($values)->contains(fn ($value, $key) => $existing->$key !== $value)))) {
-                $this->reject('personnel_code', 'Identitas dosen konflik atau tidak dapat digunakan.');
+            if ($result['created']) {
+                $this->audit->academic('academic.lecturer_created', 'lecturer', $result['record']->id, $actor->id, $context, $unit);
             }
 
-            if ($existing) {
-                return $existing;
-            }
-
-            $record = Lecturer::query()->forceCreate([
-                'university_id' => $unit->university_id, 'homebase_unit_id' => $unit->unit_id,
-                'personnel_code' => $code, ...$values, 'active' => true,
-            ]);
-            $this->audit->academic('academic.lecturer_created', 'lecturer', $record->id, $actor->id, $context, $unit);
-
-            return $record;
+            return $result['record'];
         });
     }
 
