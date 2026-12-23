@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureWorkspaceAccess;
@@ -29,4 +30,11 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
     Route::post('/periods/{period}/units/{unitPeriod}/reopen', [PeriodController::class, 'requestReopen'])->whereNumber('period')->whereNumber('unitPeriod')->name('periods.reopen');
     Route::post('/periods/{period}/requests/{authorization}/decide', [PeriodController::class, 'decide'])->whereNumber('period')->whereNumber('authorization')->name('periods.decide');
     Route::post('/periods/{period}/units/{unitPeriod}/select', [PeriodController::class, 'select'])->whereNumber('period')->whereNumber('unitPeriod')->name('periods.select');
+
+    Route::get('/academic', [AcademicController::class, 'index'])->name('academic.index');
+    Route::get('/academic/{unitPeriod}', [AcademicController::class, 'show'])->whereNumber('unitPeriod')->name('academic.show');
+    Route::post('/academic/{unitPeriod}/master/{kind}', [AcademicController::class, 'store'])->whereNumber('unitPeriod')->name('academic.store');
+    Route::post('/academic/{unitPeriod}/import', [AcademicController::class, 'preview'])->whereNumber('unitPeriod')->name('academic.preview');
+    Route::get('/academic/{unitPeriod}/imports/{batch}', [AcademicController::class, 'batch'])->whereNumber('unitPeriod')->whereNumber('batch')->name('academic.batch');
+    Route::post('/academic/{unitPeriod}/imports/{batch}/commit', [AcademicController::class, 'commit'])->whereNumber('unitPeriod')->whereNumber('batch')->name('academic.commit');
 });

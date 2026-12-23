@@ -342,10 +342,10 @@ class PeriodTest extends TestCase
         $assignment = $this->assignment($operator);
         $guard = app(PeriodWriteGuard::class);
         $unit = $this->unit($period, $this->inf);
-        RolePermission::query()->forceCreate([
+        $this->assertDatabaseHas('role_permissions', [
             'role_id' => $assignment->role_id,
             'permission_id' => Permission::query()->where('code', 'academic.manage')->sole()->id,
-            'scope' => PermissionScope::Self,
+            'scope' => PermissionScope::Self->value,
         ]);
 
         $this->assertSame($unit->id, $guard->withinOpenPeriod($operator, $assignment->id, $unit->id, 'academic.manage', fn (UnitPeriod $record) => $record->id));

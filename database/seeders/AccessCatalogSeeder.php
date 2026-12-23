@@ -28,7 +28,7 @@ class AccessCatalogSeeder extends Seeder
             $codes = [
                 'organization.read', 'organization.manage', 'role.assign', 'account.manage',
                 'period.read', 'period.manage', 'period.reopen',
-                'academic.read', 'academic.manage', 'academic.import', 'academic.export_sensitive',
+                'academic.read', 'academic.manage', 'academic.import', 'academic.export_sensitive', 'academic.assign_lecturer',
                 'plan.read', 'plan.edit', 'plan.submit', 'plan.review', 'plan.decide', 'plan.revise',
                 'program.execute', 'program.assign', 'program.cancel', 'program.correct', 'contribution.edit',
                 'evidence.upload', 'evidence.read', 'evidence.download', 'evidence.verify', 'evidence.replace',
@@ -57,6 +57,20 @@ class AccessCatalogSeeder extends Seeder
 
                 $this->grant($role, 'organization.read', $scope);
                 $this->grant($role, 'period.read', $scope);
+
+                if (in_array($roleCode, [RoleCode::HeadOfProgram, RoleCode::ProgramAdmin], true)) {
+                    foreach (['academic.read', 'academic.manage', 'academic.import', 'academic.assign_lecturer'] as $permission) {
+                        $this->grant($role, $permission, PermissionScope::Self);
+                    }
+                }
+
+                if (in_array($roleCode, [RoleCode::Dean, RoleCode::FacultyAdmin, RoleCode::FacultyQuality], true)) {
+                    $this->grant($role, 'academic.read', PermissionScope::Descendants);
+                }
+
+                if ($roleCode === RoleCode::FacultyAdmin) {
+                    $this->grant($role, 'academic.assign_lecturer', PermissionScope::Descendants);
+                }
 
                 // Conservative starter matrix. All future business permissions
                 // remain ungranted until their own workflow and scope reviews.
