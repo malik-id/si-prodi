@@ -35,3 +35,6 @@ Install renderer dependencies per [M2b.2 Export & Approval](M2B2_EXPORT_APPROVAL
 ## Tests
 
 Five additional scenarios in ProposalWorkflowTest (149 total planned): full authorized addendum including removal/change/new program, revision, real render and immutable baseline/archives; wrong actor, duplicate and self-authorization; rejected authorization and replay; no-op and missing removal reason; rejected addendum and subsequent new version. Regression suite includes prior M0–M2b.2. CI rolls back/reapplies eight migrations on empty disposable database; verify actual results at exact commit. M3 must integrate execution guards before allowing real data and addendum/realization coexistence.
+
+## M3a.1 update
+CI 51250567533 passed 149 tests / 1184 assertions and PR #9 merged. [M3a.1 Execution](M3A1_EXECUTION.md) replaces the schema-existence addendum block with same-owner actual-history detection; execution and pending addendum are mutually exclusive in pilot. Subject to M3a.1 CI gate.

@@ -10,6 +10,8 @@ use App\Models\UnitPeriod;
 use App\Models\User;
 use App\Models\UserRoleAssignment;
 use App\Services\Access\AccessAdministration;
+use App\Services\Execution\ProgramExecution;
+use App\Services\Execution\RealizationAuthorization;
 use App\Services\Organization\OrganizationService;
 use App\Services\Periods\PeriodAdministration;
 use App\Services\Planning\PlanningCatalog;
@@ -18,6 +20,7 @@ use App\Services\Planning\ProposalAddendum;
 use App\Services\Planning\ProposalArtifacts;
 use App\Services\Planning\ProposalSnapshot;
 use App\Services\Planning\ProposalWorkflow;
+use Carbon\CarbonImmutable;
 use Database\Seeders\AccessCatalogSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -572,6 +575,16 @@ class ProposalWorkflowTest extends TestCase
         $this->assertDatabaseHas('document_events', ['document_version_id' => $baseline->id, 'event_type' => 'SUPERSEDED']);
         $this->assertDatabaseHas('document_snapshots', ['document_version_id' => $review->id, 'baseline_version_id' => $baseline->id, 'plan_version_id' => $baseline->id]);
         $this->get($route.'/artifacts/pdf')->assertOk()->assertContent($originalPair['files']['PDF']);
+
+        $execution = app(ProgramExecution::class);
+        $monitor = $execution->overview($this->head, $this->headContext, $this->infPeriod);
+        $this->assertSame(2, $monitor['summary']['baseline']);
+        $this->assertSame(2, $monitor['summary']['active']);
+        $this->assertSame(1, $monitor['summary']['removed']);
+        $this->assertSame(1, $monitor['summary']['added']);
+        $removed = $monitor['rows']->firstWhere('code', 'PK-01');
+        $this->assertFalse($removed['active']);
+        $this->assertFalse($removed['editable']);
     }
 
     public function test_addendum_request_rejects_wrong_actor_duplicate_and_self_authorization(): void
@@ -702,6 +715,325 @@ class ProposalWorkflowTest extends TestCase
         $next = $addenda->decide($this->dean, $this->deanContext, $this->infPeriod->id, $source->id, $source->lock_version, $id, true, 'Boleh menyiapkan perubahan.');
 
         return $this->fresh($next);
+    }
+
+    public function test_realization_append_only_progress_and_postponement(): void
+    {
+        $this->approvedPlan();
+        $execution = app(ProgramExecution::class);
+        $view = $execution->overview($this->operator, $this->operatorContext, $this->infPeriod);
+        $row = $view['rows']->sole();
+        $this->assertSame('NOT_STARTED', $row['status']);
+        $this->assertSame(1, $view['summary']['baseline']);
+        $this->assertSame(0.0, $view['summary']['baseline_completion']);
+        $this->assertSame(0, DB::table('program_realizations')->count());
+
+        $id = $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $row['program_id'], $row['program_version_id'], 0,
+            $this->actual(['progress' => '20.50']));
+        $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $row['program_id'], $row['program_version_id'], 1,
+            $this->actual(['action' => 'postpone', 'actual_date' => '2026-09-02', 'progress' => '20.50',
+                'reason' => 'Penjadwalan ulang.', 'follow_up' => 'Koordinasi kembali.', 'resume_on' => '2026-09-03']));
+        $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $row['program_id'], $row['program_version_id'], 2,
+            $this->actual(['action' => 'resume', 'actual_date' => '2026-09-03', 'progress' => '100.00', 'output' => 'Luaran tersedia.']));
+
+        $detail = $execution->detail($this->head, $this->headContext, $this->infPeriod, $row['program_id']);
+        $this->assertSame('IN_PROGRESS', $detail['row']['status']);
+        $this->assertSame('100.00', $detail['row']['progress']);
+        $this->assertSame(3, $detail['history']->count());
+        $this->assertSame('20.50', DB::table('program_realizations')->find($id)->progress);
+        $this->assertDatabaseHas('program_realizations', ['sequence_no' => 2, 'status' => 'POSTPONED', 'resume_on' => '2026-09-03']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'program.realization_recorded', 'object_id' => $id]);
+        $this->assertSame(0, $execution->overview($this->head, $this->headContext, $this->infPeriod)['summary']['completed_baseline']);
+        $this->actingAs($this->operator)->withSession(['siprodi.assignment_id' => $this->operatorContext]);
+        $this->get('/workspace/execution/'.$this->infPeriod->id.'/'.$row['program_id'])->assertOk()->assertSee('Riwayat realisasi')->assertSee('100.00%');
+    }
+
+    public function test_realization_denies_draft_unassigned_pic_and_other_unit(): void
+    {
+        $draft = $this->completeDraft();
+        $program = DB::table('work_program_versions')->where('document_version_id', $draft->id)->sole();
+        $execution = app(ProgramExecution::class);
+
+        try {
+            $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $program->work_program_id, $program->id, 0, $this->actual());
+            $this->fail('Draft program became executable.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(0, DB::table('program_realizations')->count());
+        }
+
+        Storage::fake('private');
+        $this->configure();
+        $this->submit($draft);
+        $this->decision($this->fresh($draft->id), 'start');
+        $review = $this->fresh($draft->id);
+        $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
+        $pair = app(ProposalArtifacts::class)->verifiedPair($review, $this->infPeriod);
+        $this->workflow->review($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version, 'approve', 'Layak untuk pilot.', $pair['token'], true);
+
+        $assigned = User::query()->findOrFail(DB::table('program_pic_assignments')->where('program_version_id', $program->id)->sole()->user_id);
+        $unassigned = $this->account(RoleCode::Pic, $this->inf, 'unassigned-pic');
+        $other = $this->account(RoleCode::ProgramAdmin, $this->si, 'other-execution');
+        $this->assertNull($execution->overview($assigned, $this->assignment($assigned)->id, $this->infPeriod)['summary']);
+        $this->assertCount(1, $execution->overview($assigned, $this->assignment($assigned)->id, $this->infPeriod)['rows']);
+        $this->assertCount(0, $execution->overview($unassigned, $this->assignment($unassigned)->id, $this->infPeriod)['rows']);
+
+        foreach ([$unassigned, $other, $this->dean, $this->admin] as $actor) {
+            try {
+                $execution->record($actor, $this->assignment($actor)->id, $this->infPeriod->id, $program->work_program_id, $program->id, 0, $this->actual());
+                $this->fail('Unauthorized actor wrote execution.');
+            } catch (AuthorizationException $exception) {
+                $this->assertSame(0, DB::table('program_realizations')->count());
+            }
+        }
+
+        $execution->record($assigned, $this->assignment($assigned)->id, $this->infPeriod->id, $program->work_program_id, $program->id, 0, $this->actual());
+        $this->assertDatabaseHas('program_realizations', ['created_by' => $assigned->id, 'actor_assignment_id' => $this->assignment($assigned)->id]);
+        $this->actingAs($unassigned)->withSession(['siprodi.assignment_id' => $this->assignment($unassigned)->id]);
+        $this->get('/workspace/execution/'.$this->infPeriod->id.'/'.$program->work_program_id)->assertForbidden();
+        $this->accounts->revoke($this->admin, $this->context, $this->assignment($assigned)->id);
+
+        $this->expectException(AuthorizationException::class);
+        $execution->record($assigned, $this->assignment($assigned)->id, $this->infPeriod->id, $program->work_program_id, $program->id, 1, $this->actual(['action' => 'update']));
+    }
+
+    public function test_realization_invalid_transitions_stale_version_and_progress_fail_closed(): void
+    {
+        $this->approvedPlan();
+        $this->travelTo(CarbonImmutable::parse('2026-12-23 12:00:00', 'UTC'));
+        $execution = app(ProgramExecution::class);
+        $row = $execution->overview($this->operator, $this->operatorContext, $this->infPeriod)['rows']->sole();
+
+        foreach ([
+            [$row['program_version_id'], 0, ['action' => 'complete', 'progress' => '100']],
+            [$row['program_version_id'], 0, ['action' => 'cancel']],
+            [$row['program_version_id'], 0, ['progress' => '101']],
+            [$row['program_version_id'], 0, ['actual_date' => '2026-01-01']],
+            [$row['program_version_id'], 0, ['actual_date' => '2027-01-30']],
+            [$row['program_version_id'] + 1, 0, []],
+            [$row['program_version_id'], 1, []],
+            [$row['program_version_id'], 0, ['action' => 'postpone', 'progress' => '0']],
+        ] as [$version, $sequence, $override]) {
+            try {
+                $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $row['program_id'], $version, $sequence, $this->actual($override));
+                $this->fail('Invalid execution accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertSame(0, DB::table('program_realizations')->count());
+            }
+        }
+
+        $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $row['program_id'], $row['program_version_id'], 0, $this->actual(['progress' => '45']));
+
+        foreach ([
+            [0, ['action' => 'update', 'progress' => '60']],
+            [1, ['action' => 'update', 'progress' => '40']],
+            [1, ['action' => 'postpone', 'progress' => '50', 'reason' => 'Tunda.', 'follow_up' => 'Koordinasi.', 'resume_on' => '2026-09-04']],
+        ] as [$sequence, $override]) {
+            try {
+                $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $row['program_id'], $row['program_version_id'], $sequence, $this->actual($override));
+                $this->fail('Stale or inconsistent progress accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertSame(1, DB::table('program_realizations')->count());
+            }
+        }
+    }
+
+    public function test_pending_addendum_and_lpj_identity_block_execution(): void
+    {
+        $baseline = $this->approvedPlan();
+        $execution = app(ProgramExecution::class);
+        $row = $execution->overview($this->operator, $this->operatorContext, $this->infPeriod)['rows']->sole();
+        $addenda = app(ProposalAddendum::class);
+        $requestId = $addenda->request($this->head, $this->headContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Rencana berubah.');
+
+        try {
+            $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $row['program_id'], $row['program_version_id'], 0, $this->actual());
+            $this->fail('Execution accepted during pending addendum.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(0, DB::table('program_realizations')->count());
+        }
+
+        $addenda->decide($this->dean, $this->deanContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, $requestId, false, 'Tidak diperlukan.');
+        DB::table('documents')->insert(['unit_period_id' => $this->infPeriod->id, 'document_type' => 'LPJ']);
+
+        $this->expectException(ValidationException::class);
+        $execution->record($this->operator, $this->operatorContext, $this->infPeriod->id, $row['program_id'], $row['program_version_id'], 0, $this->actual());
+    }
+
+    public function test_existing_realization_blocks_same_scope_addendum(): void
+    {
+        $baseline = $this->approvedPlan();
+        $execution = app(ProgramExecution::class);
+        $row = $execution->overview($this->head, $this->headContext, $this->infPeriod)['rows']->sole();
+        $execution->record($this->head, $this->headContext, $this->infPeriod->id, $row['program_id'], $row['program_version_id'], 0, $this->actual());
+
+        $this->expectException(ValidationException::class);
+        app(ProposalAddendum::class)->request($this->head, $this->headContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Perubahan setelah realisasi.');
+    }
+
+    public function test_authorized_correction_cancellation_and_reactivation_preserve_history_and_baseline(): void
+    {
+        $this->approvedPlan();
+        $execution = app(ProgramExecution::class);
+        $changes = app(RealizationAuthorization::class);
+        $row = $execution->overview($this->head, $this->headContext, $this->infPeriod)['rows']->sole();
+        $programId = $row['program_id'];
+        $versionId = $row['program_version_id'];
+        $unitId = $this->infPeriod->id;
+        $original = $execution->record($this->operator, $this->operatorContext, $unitId, $programId, $versionId, 0,
+            $this->actual(['progress' => '60', 'output' => 'Luaran awal.']));
+
+        $correction = $changes->request($this->head, $this->headContext, $unitId, $programId, $versionId, 1, 'CORRECT', 'Progres awal salah dicatat.', [
+            'progress' => '40.25', 'result' => 'Catatan terkoreksi.', 'output' => 'Luaran terkoreksi.',
+        ]);
+        $this->assertDatabaseHas('authorization_requests', ['id' => $correction, 'status' => 'PENDING', 'realization_source_sequence' => 1]);
+        $this->assertSame('60.00', DB::table('program_realizations')->find($original)->progress);
+        $this->assertTrue($execution->overview($this->head, $this->headContext, $this->infPeriod)['rows']->sole()['pending_change']);
+
+        $this->actingAs($this->dean)->withSession(['siprodi.assignment_id' => $this->deanContext]);
+        $route = '/workspace/execution/'.$unitId.'/'.$programId;
+        $this->get($route)->assertOk()->assertSee('Catatan terkoreksi.')->assertSee('Otorisasi dan catat perubahan aktual');
+        $this->post($route.'/changes/'.$correction, ['decision' => 'authorize', 'note' => 'Koreksi telah diperiksa.'])->assertRedirect();
+        $this->assertDatabaseHas('program_realizations', ['sequence_no' => 2, 'progress' => '40.25', 'status' => 'IN_PROGRESS', 'authorization_request_id' => $correction]);
+        $this->assertDatabaseHas('authorization_requests', ['id' => $correction, 'status' => 'CONSUMED']);
+
+        $cancel = $changes->request($this->head, $this->headContext, $unitId, $programId, $versionId, 2, 'CANCEL', 'Kegiatan tidak dapat dilanjutkan.', ['actual_date' => '2026-09-02']);
+        $changes->decide($this->dean, $this->deanContext, $unitId, $programId, $cancel, true, 'Pembatalan diotorisasi.');
+        $view = $execution->overview($this->head, $this->headContext, $this->infPeriod);
+        $this->assertSame('CANCELLED', $view['rows']->sole()['status']);
+        $this->assertSame('40.25', $view['rows']->sole()['progress']);
+        $this->assertSame(1, $view['summary']['baseline']);
+        $this->assertSame(1, $view['summary']['active']);
+        $this->assertSame(1, $view['summary']['status_counts']['CANCELLED']);
+        $this->assertSame(0, $view['summary']['completed_baseline']);
+
+        $reactivate = $changes->request($this->head, $this->headContext, $unitId, $programId, $versionId, 3, 'REACTIVATE', 'Kegiatan dapat dijadwalkan ulang.', ['actual_date' => '2026-09-03']);
+        $changes->decide($this->dean, $this->deanContext, $unitId, $programId, $reactivate, true, 'Pengaktifan kembali diotorisasi.');
+        $this->assertDatabaseHas('program_realizations', ['sequence_no' => 4, 'status' => 'NOT_STARTED', 'progress' => '0.00', 'authorization_request_id' => $reactivate]);
+        $execution->record($this->operator, $this->operatorContext, $unitId, $programId, $versionId, 4, $this->actual(['actual_date' => '2026-09-04']));
+        $this->assertSame(5, DB::table('program_realizations')->count());
+        $this->assertSame('60.00', DB::table('program_realizations')->find($original)->progress);
+        $this->assertSame(3, DB::table('authorization_requests')->where('status', 'CONSUMED')->whereIn('request_type', ['CANCEL_PROGRAM', 'CORRECT_REALIZATION'])->count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'program.correct_authorized', 'unit_period_id' => $unitId]);
+    }
+
+    public function test_pending_change_freezes_only_target_and_rejection_releases_it(): void
+    {
+        $baseline = $this->approvedPlan(true);
+        $execution = app(ProgramExecution::class);
+        $changes = app(RealizationAuthorization::class);
+        $rows = $execution->overview($this->head, $this->headContext, $this->infPeriod)['rows'];
+        $first = $rows->firstWhere('code', 'PK-01');
+        $second = $rows->firstWhere('code', 'PK-02');
+        $unitId = $this->infPeriod->id;
+
+        $id = $changes->request($this->head, $this->headContext, $unitId, $first['program_id'], $first['program_version_id'], 0, 'CANCEL', 'Perlu pembatalan.', ['actual_date' => '2026-09-01']);
+
+        foreach (['record', 'duplicate', 'addendum'] as $attempt) {
+            try {
+                match ($attempt) {
+                    'record' => $execution->record($this->operator, $this->operatorContext, $unitId, $first['program_id'], $first['program_version_id'], 0, $this->actual()),
+                    'duplicate' => $changes->request($this->head, $this->headContext, $unitId, $first['program_id'], $first['program_version_id'], 0, 'CANCEL', 'Permohonan duplikat.', ['actual_date' => '2026-09-01']),
+                    'addendum' => app(ProposalAddendum::class)->request($this->head, $this->headContext, $unitId, $baseline->id, $baseline->lock_version, 'Perubahan rencana.'),
+                };
+                $this->fail('Conflicting operation accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertSame(0, DB::table('program_realizations')->count());
+            }
+        }
+
+        $execution->record($this->operator, $this->operatorContext, $unitId, $second['program_id'], $second['program_version_id'], 0, $this->actual());
+        $changes->decide($this->dean, $this->deanContext, $unitId, $first['program_id'], $id, false, 'Kegiatan tetap dilaksanakan.');
+        $this->assertDatabaseHas('authorization_requests', ['id' => $id, 'status' => 'REJECTED']);
+        $this->assertSame(1, DB::table('program_realizations')->count());
+        $execution->record($this->operator, $this->operatorContext, $unitId, $first['program_id'], $first['program_version_id'], 0, $this->actual());
+        $this->assertSame(2, DB::table('program_realizations')->count());
+        $this->expectException(ValidationException::class);
+        $changes->decide($this->dean, $this->deanContext, $unitId, $first['program_id'], $id, true, 'Keputusan ulang.');
+    }
+
+    public function test_realization_change_denies_unauthorized_and_self_decisions(): void
+    {
+        $this->approvedPlan();
+        $execution = app(ProgramExecution::class);
+        $changes = app(RealizationAuthorization::class);
+        $row = $execution->overview($this->head, $this->headContext, $this->infPeriod)['rows']->sole();
+        $unitId = $this->infPeriod->id;
+        $program = $row['program_id'];
+        $version = $row['program_version_id'];
+
+        try {
+            $changes->request($this->operator, $this->operatorContext, $unitId, $program, $version, 0, 'CANCEL', 'Tidak punya mandat.', ['actual_date' => '2026-09-01']);
+            $this->fail('Operator requested change.');
+        } catch (AuthorizationException $exception) {
+            $this->assertSame(0, DB::table('authorization_requests')->where('request_type', 'CANCEL_PROGRAM')->count());
+        }
+
+        $id = $changes->request($this->head, $this->headContext, $unitId, $program, $version, 0, 'CANCEL', 'Perlu pembatalan.', ['actual_date' => '2026-09-01']);
+        $mandate = $this->accounts->grant($this->admin, $this->context, $this->head->id, $this->faculty->id, RoleCode::Dean);
+        $other = $this->account(RoleCode::HeadOfProgram, $this->si, 'other-cancel');
+        foreach ([[$this->head, $mandate->id], [$other, $this->assignment($other)->id], [$this->admin, $this->context]] as [$actor, $context]) {
+            try {
+                $changes->decide($actor, $context, $unitId, $program, $id, true, 'Tidak sah.');
+                $this->fail('Unauthorized decision accepted.');
+            } catch (AuthorizationException $exception) {
+                $this->assertSame(0, DB::table('program_realizations')->count());
+            }
+        }
+
+        $this->accounts->revoke($this->admin, $this->context, $this->headContext);
+        try {
+            $changes->decide($this->dean, $this->deanContext, $unitId, $program, $id, true, 'Mandat pemohon dicabut.');
+            $this->fail('Revoked requester authorization consumed.');
+        } catch (ValidationException $exception) {
+            $this->assertDatabaseHas('authorization_requests', ['id' => $id, 'status' => 'PENDING']);
+        }
+
+        $changes->decide($this->dean, $this->deanContext, $unitId, $program, $id, false, 'Mandat pemohon tidak berlaku.');
+        $this->assertDatabaseHas('authorization_requests', ['id' => $id, 'status' => 'REJECTED']);
+    }
+
+    public function test_change_rejects_invalid_states_stale_sequences_and_lpj_freeze(): void
+    {
+        $this->approvedPlan();
+        $execution = app(ProgramExecution::class);
+        $changes = app(RealizationAuthorization::class);
+        $row = $execution->overview($this->head, $this->headContext, $this->infPeriod)['rows']->sole();
+        $unitId = $this->infPeriod->id;
+        $program = $row['program_id'];
+        $version = $row['program_version_id'];
+
+        foreach ([
+            ['REACTIVATE', $version, 0, ['actual_date' => '2026-09-01']],
+            ['CORRECT', $version, 0, ['progress' => '15']],
+            ['CANCEL', $version, 0, ['actual_date' => '2026-01-01']],
+            ['CANCEL', $version + 1, 0, ['actual_date' => '2026-09-01']],
+            ['CANCEL', $version, 1, ['actual_date' => '2026-09-01']],
+        ] as [$action, $target, $sequence, $input]) {
+            try {
+                $changes->request($this->head, $this->headContext, $unitId, $program, $target, $sequence, $action, 'Perubahan simulasi.', $input);
+                $this->fail('Invalid change accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertSame(0, DB::table('authorization_requests')->whereIn('request_type', ['CANCEL_PROGRAM', 'CORRECT_REALIZATION'])->count());
+            }
+        }
+
+        $id = $changes->request($this->head, $this->headContext, $unitId, $program, $version, 0, 'CANCEL', 'Perlu perubahan.', ['actual_date' => '2026-09-01']);
+        DB::table('documents')->insert(['unit_period_id' => $unitId, 'document_type' => 'LPJ']);
+        try {
+            $changes->decide($this->dean, $this->deanContext, $unitId, $program, $id, true, 'Tidak boleh setelah LPJ.');
+            $this->fail('LPJ freeze bypassed.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(0, DB::table('program_realizations')->count());
+            $this->assertDatabaseHas('authorization_requests', ['id' => $id, 'status' => 'PENDING']);
+        }
+    }
+
+    private function actual(array $override = []): array
+    {
+        return array_replace([
+            'action' => 'start', 'actual_date' => '2026-09-01', 'progress' => '10',
+            'result' => 'Catatan aktual simulasi.',
+        ], $override);
     }
 
     private function configure(): void

@@ -232,11 +232,9 @@ class AccessTest extends TestCase
     {
         $pic = $this->account(RoleCode::Pic, $this->inf, 'pic');
         $assignment = $this->assignment($pic);
-        RolePermission::query()->forceCreate([
-            'role_id' => $assignment->role_id,
-            'permission_id' => Permission::query()->where('code', 'program.execute')->sole()->id,
-            'scope' => PermissionScope::Assigned,
-        ]);
+        $this->assertTrue(RolePermission::query()->where('role_id', $assignment->role_id)
+            ->whereHas('permission', fn ($query) => $query->where('code', 'program.execute'))
+            ->where('scope', PermissionScope::Assigned->value)->exists());
 
         $this->assertFalse($this->access->allows($pic, $assignment->id, 'program.execute', $this->inf->id));
     }

@@ -91,11 +91,23 @@ class AccessCatalogSeeder extends Seeder
                 if ($roleCode === RoleCode::HeadOfProgram) {
                     $this->grant($role, 'plan.submit', PermissionScope::Self);
                     $this->grant($role, 'plan.revise', PermissionScope::Self);
+                    $this->grant($role, 'program.cancel', PermissionScope::Self);
+                    $this->grant($role, 'program.correct', PermissionScope::Self);
                 }
 
                 if ($roleCode === RoleCode::Dean) {
                     $this->grant($role, 'plan.review', PermissionScope::Descendants);
                     $this->grant($role, 'plan.decide', PermissionScope::Descendants);
+                    $this->grant($role, 'program.cancel', PermissionScope::Descendants);
+                    $this->grant($role, 'program.correct', PermissionScope::Descendants);
+                }
+
+                if (in_array($roleCode, [RoleCode::HeadOfProgram, RoleCode::ProgramAdmin, RoleCode::Dean, RoleCode::FacultyAdmin], true)) {
+                    $this->grant($role, 'program.execute', PermissionScope::Self);
+                }
+
+                if ($roleCode === RoleCode::Pic) {
+                    $this->grant($role, 'program.execute', PermissionScope::Assigned);
                 }
 
                 // Conservative starter matrix. All future business permissions
