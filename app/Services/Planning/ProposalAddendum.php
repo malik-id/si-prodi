@@ -137,7 +137,7 @@ class ProposalAddendum
             return null;
         }
 
-        if (Schema::hasTable('program_realizations') || DB::table('documents')->where('unit_period_id', $unit->id)->where('document_type', 'LPJ')->exists()) {
+        if ($this->hasExecution($unit->id) || DB::table('documents')->where('unit_period_id', $unit->id)->where('document_type', 'LPJ')->exists()) {
             $this->reject('Integrasi addendum dengan realisasi atau LPJ belum tersedia.');
         }
 
@@ -288,15 +288,24 @@ class ProposalAddendum
 
     private function assertIdle(stdClass $document): void
     {
-        // M3 must integrate realization/LPJ constraints before addenda can
-        // change plans that already have execution data.
-        if (Schema::hasTable('program_realizations') || DB::table('documents')->where('unit_period_id', $document->unit_period_id)->where('document_type', 'LPJ')->exists()) {
+        // Permit plans in other scopes to evolve; any actual history in this
+        // owner requires an explicit reconciliation policy in M3e.
+        if ($this->hasExecution($document->unit_period_id) || DB::table('documents')->where('unit_period_id', $document->unit_period_id)->where('document_type', 'LPJ')->exists()) {
             $this->reject('Integrasi addendum dengan realisasi atau LPJ belum tersedia.');
         }
 
         if (! $this->idle($document)) {
             $this->reject('Masih ada draft, review atau revisi addendum yang harus diselesaikan.');
         }
+    }
+
+    private function hasExecution(int $unitPeriodId): bool
+    {
+        return (Schema::hasTable('program_realizations')
+            && DB::table('program_realizations as r')->join('work_programs as p', 'p.id', '=', 'r.work_program_id')
+                ->where('p.unit_period_id', $unitPeriodId)->exists())
+            || DB::table('authorization_requests')->where('unit_period_id', $unitPeriodId)
+                ->whereIn('request_type', ['CANCEL_PROGRAM', 'CORRECT_REALIZATION'])->where('status', 'PENDING')->exists();
     }
 
     private function reviewers(UnitPeriod $unit, int $requester): Collection

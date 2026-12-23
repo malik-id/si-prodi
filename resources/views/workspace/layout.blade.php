@@ -23,12 +23,12 @@
 <body>
 <header>
     <div><strong>SI-PRODI</strong><br><small>Universitas Mega Buana Palopo</small></div>
-    <div class="inline"><span>{{ auth()->user()->name }}</span><a href="{{ route('workspace.index') }}">Ruang kerja</a><a href="{{ route('workspace.periods.index') }}">Periode akademik</a><a href="{{ route('workspace.academic.index') }}">Data akademik</a><a href="{{ route('workspace.planning.index') }}">Usulan program kerja</a><a href="{{ route('workspace.review.index') }}">Review &amp; notifikasi</a>
+    <div class="inline"><span>{{ auth()->user()->name }}</span><a href="{{ route('workspace.index') }}">Ruang kerja</a><a href="{{ route('workspace.periods.index') }}">Periode akademik</a><a href="{{ route('workspace.academic.index') }}">Data akademik</a><a href="{{ route('workspace.planning.index') }}">Usulan program kerja</a><a href="{{ route('workspace.review.index') }}">Review &amp; notifikasi</a><a href="{{ route('workspace.execution.index') }}">Realisasi program kerja</a>
         <form method="post" action="{{ route('auth.logout') }}">@csrf<button class="secondary" type="submit">Keluar</button></form>
     </div>
 </header>
 <main>
-    <div class="alert">M2c · Lingkungan pengembangan. Akses produksi dan data institusi aktual belum diaktifkan.</div>
+    <div class="alert">M3a.2 · Lingkungan pengembangan. Akses produksi dan data institusi aktual belum diaktifkan.</div>
     @if(session('status'))<div class="alert ok" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())
         <div class="alert error" role="alert"><strong>Perubahan tidak disimpan.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
