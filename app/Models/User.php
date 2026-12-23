@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Access\AccessResolver;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,11 +28,15 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        // M0 only: no business permissions exist yet. M1 replaces this guard
-        // with active role assignments and organizational scoping.
-        return $panel->getId() === 'admin'
-            && app()->environment(['local', 'testing'])
+        return $panel->getId() === 'admin' && $this->canUseWorkspace();
+    }
+
+    public function canUseWorkspace(): bool
+    {
+        // Local opt-in is not an authorization grant. Production stays off
+        // until security review and institutional rollout gates are met.
+        return app()->environment(['local', 'testing'])
             && config('siprodi.bootstrap_panel_enabled') === true
-            && $this->active === true;
+            && app(AccessResolver::class)->assignments($this)->isNotEmpty();
     }
 }

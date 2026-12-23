@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\University;
+use App\Services\Access\AccessAdministration;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -40,3 +42,32 @@ Artisan::command('organization:tree {code : Kode universitas}', function () {
 
     return 0;
 })->purpose('Menampilkan struktur organisasi pada lingkungan pengembangan');
+
+Artisan::command('siprodi:bootstrap-admin {university : Kode universitas}', function (AccessAdministration $administration) {
+    $expected = app()->environment('testing') ? 'siprodi_test' : 'siprodi';
+
+    if (! app()->environment(['local', 'testing'])
+        || DB::connection()->getDriverName() !== 'mysql'
+        || DB::connection()->getDatabaseName() !== $expected
+        || ! in_array(config('database.connections.mysql.host'), ['127.0.0.1', 'localhost'], true)) {
+        $this->error('Bootstrap hanya untuk database lokal pengembangan yang ditentukan.');
+
+        return 1;
+    }
+
+    $name = (string) $this->ask('Nama administrator');
+    $email = (string) $this->ask('Email administrator');
+    $password = (string) $this->secret('Password baru (minimal 12 karakter, huruf dan angka)');
+    $confirmation = (string) $this->secret('Konfirmasi password');
+
+    if (! hash_equals($password, $confirmation)) {
+        $this->error('Konfirmasi password tidak cocok.');
+
+        return 1;
+    }
+
+    $administration->bootstrapAdmin((string) $this->argument('university'), $name, $email, $password);
+    $this->info('Administrator lokal berhasil dibuat. Tidak ada password yang disimpan di log.');
+
+    return 0;
+})->purpose('Membuat administrator akar pertama secara interaktif di lingkungan lokal');

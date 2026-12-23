@@ -27,14 +27,14 @@ class BootstrapTest extends TestCase
         $this->assertFalse($user->canAccessPanel(Panel::make()->id('admin')));
     }
 
-    public function test_local_test_opt_in_does_not_admit_inactive_or_other_panel(): void
+    public function test_local_test_opt_in_does_not_admit_unassigned_or_other_panel(): void
     {
         config(['siprodi.bootstrap_panel_enabled' => true]);
         $panel = Panel::make()->id('admin');
         $active = (new User)->forceFill(['active' => true]);
         $inactive = (new User)->forceFill(['active' => false]);
 
-        $this->assertTrue($active->canAccessPanel($panel));
+        $this->assertFalse($active->canAccessPanel($panel));
         $this->assertFalse($inactive->canAccessPanel($panel));
         $this->assertFalse($active->canAccessPanel(Panel::make()->id('other')));
     }

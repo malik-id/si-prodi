@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Workspace;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -29,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->brandName('SI-PRODI')
             ->colors(['primary' => Color::hex('#17365D')])
-            ->pages([Dashboard::class])
+            ->pages([Dashboard::class, Workspace::class])
             ->widgets([AccountWidget::class])
             ->middleware([
                 DisableBladeIconComponents::class,
@@ -42,6 +43,6 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DispatchServingFilamentEvent::class,
             ])
-            ->authMiddleware([Authenticate::class]);
+            ->authMiddleware([Authenticate::class], isPersistent: true);
     }
 }
