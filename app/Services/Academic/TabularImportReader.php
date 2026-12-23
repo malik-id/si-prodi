@@ -103,13 +103,27 @@ class TabularImportReader
                     $number++;
                     $values = [];
 
-                    for ($column = 0; $column < $row->getNumCells(); $column++) {
-                        $values[] = $row->getCellAtIndex($column)?->getValue();
+                    // OpenSpout 5 exposes a readonly sparse cell array. Bound
+                    // the dense projection to expected columns before reading.
+                    $width = $row->getNumCells();
+
+                    if ($width > count($headers)) {
+                        if (! $hasHeader) {
+                            $this->header([], $headers);
+                        }
+
+                        $this->append($rows, $number, [], $headers);
+
+                        continue;
+                    }
+
+                    for ($column = 0; $column < $width; $column++) {
+                        $values[] = ($row->cells[$column] ?? null)?->getValue();
                     }
 
                     $unsafe = false;
 
-                    foreach ($row->getCells() as $cell) {
+                    foreach ($row->cells as $cell) {
                         if ($cell instanceof FormulaCell || $cell instanceof ErrorCell) {
                             $unsafe = true;
                         }
