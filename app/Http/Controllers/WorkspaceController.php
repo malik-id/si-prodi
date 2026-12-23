@@ -25,8 +25,7 @@ class WorkspaceController extends Controller
         private AuditTrail $audit,
         private AccessAdministration $accounts,
         private OrganizationAdministration $organization,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): View
     {
