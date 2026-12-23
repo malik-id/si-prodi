@@ -71,6 +71,8 @@ class BootstrapTest extends TestCase
         $this->assertTrue(Schema::hasTable('sessions'));
         $this->assertTrue(Schema::hasTable('jobs'));
         $this->assertTrue(Schema::hasTable('cache'));
-        $this->assertFalse(Schema::hasTable('notifications'));
+        $this->assertTrue(Schema::hasColumns('notifications', [
+            'recipient_user_id', 'unit_period_id', 'event_key', 'type', 'payload', 'read_at',
+        ]));
     }
 }

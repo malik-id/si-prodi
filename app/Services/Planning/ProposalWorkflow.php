@@ -126,7 +126,7 @@ class ProposalWorkflow
     {
         $permission = in_array($action, ['start', 'revise', 'comment'], true) ? 'plan.review' : 'plan.decide';
 
-        $this->guard->withinOpenPeriod($actor, $context, $unitId, $permission, function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected, $action, $note): void {
+        $this->guard->withinOpenPeriod($actor, $context, $unitId, $permission, function (UnitPeriod $unit) use ($actor, $context, $versionId, $expected, $action, $note, $permission): void {
             $allowed = match ($action) {
                 'start' => ['SUBMITTED'],
                 'revise' => ['SUBMITTED', 'IN_REVIEW'],
