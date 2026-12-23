@@ -88,6 +88,15 @@ class AccessCatalogSeeder extends Seeder
                     $this->grant($role, 'plan.catalog.manage', PermissionScope::Self);
                 }
 
+                if ($roleCode === RoleCode::HeadOfProgram) {
+                    $this->grant($role, 'plan.submit', PermissionScope::Self);
+                }
+
+                if ($roleCode === RoleCode::Dean) {
+                    $this->grant($role, 'plan.review', PermissionScope::Descendants);
+                    $this->grant($role, 'plan.decide', PermissionScope::Descendants);
+                }
+
                 // Conservative starter matrix. All future business permissions
                 // remain ungranted until their own workflow and scope reviews.
                 if ($roleCode === RoleCode::SuperAdmin) {

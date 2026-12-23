@@ -1,6 +1,6 @@
 # SI-PRODI — Sistem Informasi Perencanaan dan Pelaporan Program Studi
 
-**Tahap 7: M0–M1d telah lulus CI dan merged. M2a menyediakan penyusunan draft usulan program kerja pada branch pengembangan.** Lihat [M2a Planning](docs/M2A_PLANNING.md), [M1d Academic](docs/M1D_ACADEMIC.md), [M1d.2 Import & Correction](docs/M1D2_IMPORT_CORRECTIONS.md).
+**Tahap 7: M0–M2a telah lulus CI dan merged. M2b.1 menambahkan pengajuan, review, snapshot dan draft revisi pada branch pengembangan; pengesahan final tetap diblokir sampai artefak tervalidasi.** Lihat [M2b.1 Review](docs/M2B1_PROPOSAL_REVIEW.md), [M2a Planning](docs/M2A_PLANNING.md), [M1d Academic](docs/M1D_ACADEMIC.md).
 
 SI-PRODI mengelola satu siklus program kerja setiap semester: persiapan data, usulan, review, pengesahan, pelaksanaan, bukti, KPI, evaluasi, tindak lanjut, LPJ, konsolidasi fakultas dan arsip. Implementasi pertama adalah FIKOM dengan dua prodi; fakultas lain ditambahkan melalui master organisasi dan konfigurasi, tanpa fork aplikasi atau hardcode nama prodi. Universitas merupakan induk untuk akses monitoring yang dimandatkan. Sistem tidak menggantikan SIAKAD dan tidak menangani transaksi atau LPJ keuangan.
 
@@ -88,4 +88,4 @@ Lihat [TEST_PLAN.md](docs/TEST_PLAN.md). Jalankan tes aplikasi dan uji MySQL asl
 
 ## Status validasi
 
-Tahap 1–6: dokumen desain/draft tersedia. Tahap 7: M0–M1d teruji pada CI MySQL; M2a siap divalidasi pada branch pengembangan. Belum ada deployment produksi. Lihat [DECISIONS.md](docs/DECISIONS.md) untuk asumsi yang perlu ditetapkan oleh institusi. Logo dan kode unit demo bukan identitas resmi yang sudah diverifikasi. Lisensi/distribusi kode dan pemilik repo perlu ditentukan oleh universitas; akses awal disarankan private.
+Tahap 1–6: dokumen desain/draft tersedia. Tahap 7: M0–M2a teruji pada CI MySQL; M2b.1 siap divalidasi pada branch pengembangan. Belum ada deployment produksi. Lihat [DECISIONS.md](docs/DECISIONS.md) untuk asumsi yang perlu ditetapkan oleh institusi. Logo dan kode unit demo bukan identitas resmi yang sudah diverifikasi. Lisensi/distribusi kode dan pemilik repo perlu ditentukan oleh universitas; akses awal disarankan private.

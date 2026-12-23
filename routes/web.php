@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\PlanningController;
+use App\Http\Controllers\ProposalReviewController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureWorkspaceAccess;
 use Illuminate\Support\Facades\Route;
@@ -45,10 +46,18 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
     Route::get('/planning', [PlanningController::class, 'index'])->name('planning.index');
     Route::post('/planning/{unitPeriod}/catalog', [PlanningController::class, 'catalog'])->whereNumber('unitPeriod')->name('planning.catalog');
     Route::get('/planning/{unitPeriod}', [PlanningController::class, 'show'])->whereNumber('unitPeriod')->name('planning.show');
-    Route::get('/planning/{unitPeriod}/preview', [PlanningController::class, 'preview'])->whereNumber('unitPeriod')->name('planning.preview');
+    Route::get('/planning/{unitPeriod}/preview/{version?}', [PlanningController::class, 'preview'])->whereNumber('unitPeriod')->whereNumber('version')->name('planning.preview');
     Route::post('/planning/{unitPeriod}/draft', [PlanningController::class, 'create'])->whereNumber('unitPeriod')->name('planning.create');
     Route::post('/planning/{unitPeriod}/versions/{version}/narrative', [PlanningController::class, 'narrative'])->whereNumber('unitPeriod')->whereNumber('version')->name('planning.narrative');
     Route::get('/planning/{unitPeriod}/programs/{program?}', [PlanningController::class, 'program'])->whereNumber('unitPeriod')->whereNumber('program')->name('planning.program');
     Route::post('/planning/{unitPeriod}/versions/{version}/programs/{program?}', [PlanningController::class, 'save'])->whereNumber('unitPeriod')->whereNumber('version')->whereNumber('program')->name('planning.save');
     Route::post('/planning/{unitPeriod}/versions/{version}/programs/{program}/remove', [PlanningController::class, 'remove'])->whereNumber('unitPeriod')->whereNumber('version')->whereNumber('program')->name('planning.remove');
+
+    Route::get('/review', [ProposalReviewController::class, 'index'])->name('review.index');
+    Route::post('/review/configure/{root}/{unitPeriod}', [ProposalReviewController::class, 'configure'])->whereNumber('root')->whereNumber('unitPeriod')->name('review.configure');
+    Route::get('/review/{unitPeriod}/{version}', [ProposalReviewController::class, 'show'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.show');
+    Route::post('/review/{unitPeriod}/{version}/submit', [ProposalReviewController::class, 'submit'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.submit');
+    Route::post('/review/{unitPeriod}/{version}/decision', [ProposalReviewController::class, 'review'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.decision');
+    Route::post('/review/{unitPeriod}/{version}/revise', [ProposalReviewController::class, 'revise'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.revise');
+    Route::post('/review/notifications/{notification}/open', [ProposalReviewController::class, 'notification'])->whereNumber('notification')->name('review.notification');
 });
