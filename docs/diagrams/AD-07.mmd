@@ -1,0 +1,26 @@
+flowchart TD
+  a((Mulai))
+  b["PIC/Admin - Pilih objek dan unggah bukti"]
+  c{"Sistem - Izin, tipe, ukuran dan relasi valid?"}
+  d["Sistem - Tolak unggahan, catat alasan"]
+  e["Sistem - Simpan privat, indeks dan versi"]
+  f["Mutu - Buka bukti sesuai mandat"]
+  g{"Bukti relevan dan sah?"}
+  h["Mutu - Catat perlu perbaikan"]
+  i["PIC - Buat versi bukti koreksi"]
+  j["Mutu - Tandai terverifikasi"]
+  k["Sistem - Audit dan perbarui label verifikasi"]
+  l((Selesai))
+  a --> b
+  b --> c
+  c -->|Tidak| d
+  d --> b
+  c -->|Ya| e
+  e --> f
+  f --> g
+  g -->|Tidak| h
+  h --> i
+  i --> b
+  g -->|Ya| j
+  j --> k
+  k --> l

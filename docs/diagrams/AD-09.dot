@@ -1,0 +1,27 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-09 | Evaluasi dan tindak lanjut"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Kaprodi/Admin - Buka data realisasi dan KPI"];
+c [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pengelola - Catat capaian, gap, penyebab\ndan rekomendasi"];
+d [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pengelola - Buat RTL, PIC dan tenggat"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC - Jalankan RTL dan catat progress"];
+f [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="RTL selesai dengan bukti sah?"];
+g [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pejabat - Tutup RTL sesuai izin"];
+h [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Periode berakhir?"];
+i [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Tandai terlambat jika lewat\ntenggat"];
+j [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pengelola - Lanjutkan RTL ke periode\nberikutnya dengan referensi asal"];
+k [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d;
+d -> e;
+e -> f;
+f -> g [label="[Ya]"];
+g -> k;
+f -> h [label="[Tidak]"];
+h -> i [label="[Belum]"];
+i -> e;
+h -> j [label="[Ya]"];
+j -> k;
+}

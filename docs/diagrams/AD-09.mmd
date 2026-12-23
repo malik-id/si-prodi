@@ -1,0 +1,24 @@
+flowchart TD
+  a((Mulai))
+  b["Kaprodi/Admin - Buka data realisasi dan KPI"]
+  c["Pengelola - Catat capaian, gap, penyebab dan rekomendasi"]
+  d["Pengelola - Buat RTL, PIC dan tenggat"]
+  e["PIC - Jalankan RTL dan catat progress"]
+  f{"RTL selesai dengan bukti sah?"}
+  g["Pejabat - Tutup RTL sesuai izin"]
+  h{"Periode berakhir?"}
+  i["Sistem - Tandai terlambat jika lewat tenggat"]
+  j["Pengelola - Lanjutkan RTL ke periode berikutnya dengan referensi asal"]
+  k((Selesai))
+  a --> b
+  b --> c
+  c --> d
+  d --> e
+  e --> f
+  f -->|Ya| g
+  g --> k
+  f -->|Tidak| h
+  h -->|Belum| i
+  i --> e
+  h -->|Ya| j
+  j --> k

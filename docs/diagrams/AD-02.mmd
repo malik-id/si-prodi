@@ -1,0 +1,29 @@
+flowchart TD
+  a((Mulai))
+  b["Admin unit/Kaprodi - Susun draft"]
+  c["Sistem - Validasi dan pratinjau"]
+  d{"Lengkap dan pengaju/approver sah?"}
+  e["Admin unit - Perbaiki draft"]
+  f["Pejabat unit - Ajukan dokumen"]
+  g["Sistem - Bekukan versi SUBMITTED"]
+  h["Reviewer/approver - Jalankan AD-03"]
+  i{"Status hasil review?"}
+  j["Penyusun - Buat draft revisi baru"]
+  k["Sistem - Simpan baseline awal dan rencana aktif"]
+  l["Sistem - Arsip penolakan"]
+  m((Selesai))
+  a --> b
+  b --> c
+  c --> d
+  d -->|Tidak| e
+  e --> b
+  d -->|Ya| f
+  f --> g
+  g --> h
+  h --> i
+  i -->|REVISION_REQUIRED| j
+  j --> b
+  i -->|APPROVED| k
+  i -->|REJECTED| l
+  k --> m
+  l --> m

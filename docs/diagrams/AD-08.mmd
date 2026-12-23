@@ -1,0 +1,29 @@
+flowchart TD
+  a((Mulai))
+  b["Pengelola - Pilih definisi KPI, target dan periode"]
+  c["Pengelola - Input aktual, sumber dan bukti"]
+  d{"Sistem - Data sesuai tipe dan populasi?"}
+  e["Pengelola - Koreksi input"]
+  f{"Data dan target/metode dapat dievaluasi?"}
+  g["Sistem - Tandai N/A atau belum terukur"]
+  h["Sistem - Hitung sesuai arah, rasio atau rubrik"]
+  i["Mutu - Verifikasi sumber dan hasil"]
+  j{"Verifikasi lulus?"}
+  k["Mutu - Catat koreksi"]
+  l["Sistem - Simpan hasil terverifikasi dan label capaian"]
+  m((Selesai))
+  a --> b
+  b --> c
+  c --> d
+  d -->|Tidak| e
+  e --> c
+  d -->|Ya| f
+  f -->|Tidak| g
+  f -->|Ya| h
+  g --> i
+  h --> i
+  i --> j
+  j -->|Tidak| k
+  k --> c
+  j -->|Ya| l
+  l --> m

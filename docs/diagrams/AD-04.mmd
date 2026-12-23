@@ -1,0 +1,25 @@
+flowchart TD
+  a((Mulai))
+  b["Pejabat unit - Ajukan alasan perubahan"]
+  c{"Otorisasi revisi dan periode sah?"}
+  d["Sistem - Tolak, pertahankan final aktif"]
+  e["Penyusun - Susun draft addendum, referensi baseline"]
+  f["Pejabat - Ajukan dan jalankan AD-03"]
+  g{"Keputusan?"}
+  h["Penyusun - Buat draft revisi baru"]
+  i["Sistem - Aktifkan versi sah, simpan baseline awal"]
+  j["Sistem - Final lama tetap aktif, arsip penolakan"]
+  k((Selesai))
+  a --> b
+  b --> c
+  c -->|Tidak| d
+  d --> k
+  c -->|Ya| e
+  e --> f
+  f --> g
+  g -->|Revisi| h
+  h --> e
+  g -->|Disetujui| i
+  g -->|Ditolak| j
+  i --> k
+  j --> k

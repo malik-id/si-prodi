@@ -1,0 +1,27 @@
+flowchart TD
+  a((Mulai))
+  b{"Program sah atau draft darurat, akses dan periode valid?"}
+  c["Sistem - Tolak perubahan"]
+  d["PIC - Input aktivitas, progress, luaran dan kendala"]
+  e["PIC - Pilih status/transisi"]
+  f{"Sistem - TR-EXE, progress, bukti dan alasan valid?"}
+  g["PIC - Perbaiki data atau minta otorisasi"]
+  h["Sistem - Simpan realisasi dan histori status"]
+  i{"Program tambahan belum sah?"}
+  j["Sistem - Tandai draft nonresmi"]
+  k["Sistem - Perbarui rekap resmi sesuai baseline"]
+  l((Selesai))
+  a --> b
+  b -->|Tidak| c
+  c --> l
+  b -->|Ya| d
+  d --> e
+  e --> f
+  f -->|Tidak| g
+  g --> d
+  f -->|Ya| h
+  h --> i
+  i -->|Ya| j
+  i -->|Tidak| k
+  j --> l
+  k --> l

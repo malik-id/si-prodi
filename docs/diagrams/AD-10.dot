@@ -1,0 +1,32 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-10 | Penyusunan dan pengesahan LPJ prodi"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Kaprodi/Admin - Pilih periode, rencana dan\ncut-off"];
+c [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Rekap profil, realisasi, KPI, RTL\ndan bukti"];
+d [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Penyusun - Lengkapi narasi dan pratinjau"];
+e [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Sistem - Guard kelengkapan dan\nkonsistensi lulus?"];
+f [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Penyusun - Perbaiki sumber atau ajukan\npengecualian sah"];
+g [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Kaprodi - Ajukan LPJ dan bekukan snapshot"];
+h [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Reviewer/approver - Jalankan AD-03"];
+i [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Hasil review?"];
+j [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Penyusun - Buat versi revisi dan koreksi\nyang diizinkan"];
+k [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Arsip final Word/PDF, snapshot dan\nindeks bukti"];
+l [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Arsip penolakan"];
+m [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d;
+d -> e;
+e -> f [label="[Tidak]"];
+f -> c;
+e -> g [label="[Ya]"];
+g -> h;
+h -> i;
+i -> j [label="[Revisi]"];
+j -> c;
+i -> k [label="[Disetujui]"];
+i -> l [label="[Ditolak]"];
+k -> m;
+l -> m;
+}

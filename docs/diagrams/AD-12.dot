@@ -1,0 +1,29 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-12 | Revisi LPJ final dan arsip historis"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pejabat - Pilih final aktif dan alasan\nkoreksi"];
+c [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Otorisasi revisi, periode dan\nscope sah?"];
+d [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Tolak tanpa mengubah final"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Buat draft baru dari snapshot\nhistoris"];
+f [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Penyusun - Koreksi sumber/narasi yang\ndiizinkan"];
+g [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pejabat - Ajukan revisi, jalankan AD-03"];
+h [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Pengganti disahkan?"];
+i [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Final lama tetap aktif"];
+j [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Aktifkan final baru dan tandai\nlama SUPERSEDED secara atomik"];
+k [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pengguna - Unduh arsip sesuai versi dan\nizin"];
+l [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d [label="[Tidak]"];
+d -> l;
+c -> e [label="[Ya]"];
+e -> f;
+f -> g;
+g -> h;
+h -> i [label="[Tidak]"];
+i -> k;
+h -> j [label="[Ya]"];
+j -> k;
+k -> l;
+}

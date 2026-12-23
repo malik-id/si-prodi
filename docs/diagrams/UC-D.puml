@@ -1,0 +1,64 @@
+@startuml
+left to right direction
+skinparam shadowing false
+title SI-PRODI - Dashboard, pelaporan dan arsip
+actor "Super Admin" as A01
+actor "Pimpinan Universitas" as A02
+actor "LPM" as A03
+actor "Dekan" as A04
+actor "Admin Fakultas" as A05
+actor "Penjaminan Mutu Fakultas" as A06
+actor "Kaprodi" as A07
+actor "Sekretaris/Admin Prodi" as A08
+actor "Dosen/PIC" as A09
+rectangle "SI-PRODI" {
+  usecase "UC-23\nLihat dashboard dan detail kinerja" as UC23
+  usecase "UC-24\nSusun dan pratinjau draft LPJ" as UC24
+  usecase "UC-25\nAjukan LPJ dan finalisasi snapshot" as UC25
+  usecase "UC-26\nKonsolidasikan LPJ fakultas" as UC26
+  usecase "UC-27\nEkspor dan akses arsip dokumen" as UC27
+  usecase "UC-28\nRevisi LPJ yang telah disahkan" as UC28
+  usecase "UC-29\nKelola template dokumen dan bantuan narasi" as UC29
+  usecase "UC-30\nKelola notifikasi dan antrean tindakan" as UC30
+}
+A07 -- UC23
+A04 -- UC23
+A02 -- UC23
+A03 -- UC23
+A06 -- UC23
+A05 -- UC23
+A08 -- UC23
+A07 -- UC24
+A08 -- UC24
+A05 -- UC24
+A04 -- UC24
+A07 -- UC25
+A04 -- UC25
+A05 -- UC26
+A04 -- UC26
+A07 -- UC27
+A04 -- UC27
+A05 -- UC27
+A08 -- UC27
+A02 -- UC27
+A03 -- UC27
+A06 -- UC27
+A07 -- UC28
+A04 -- UC28
+A05 -- UC28
+A08 -- UC28
+A01 -- UC29
+A05 -- UC29
+A07 -- UC29
+A04 -- UC29
+A08 -- UC29
+A07 -- UC30
+A04 -- UC30
+A05 -- UC30
+A06 -- UC30
+A08 -- UC30
+A09 -- UC30
+A01 -- UC30
+A02 -- UC30
+A03 -- UC30
+@enduml

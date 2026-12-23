@@ -1,0 +1,32 @@
+flowchart TD
+  a((Mulai))
+  b["Super Admin - Buat periode dan tenggat"]
+  c{"Sistem - Periode unik dan tanggal valid?"}
+  d["Super Admin - Perbaiki konfigurasi"]
+  e["Super Admin - Buka periode"]
+  f["Admin unit - Kelola atau impor data"]
+  g{"Sistem - Validasi data lulus?"}
+  h["Admin unit - Koreksi data invalid"]
+  i["Unit - Gunakan data dan jalankan siklus semester"]
+  j{"Pejabat - Tutup periode?"}
+  k["Sistem - Catat penutupan dan audit"]
+  l{"Pejabat - Reopen diotorisasi?"}
+  m["Sistem - Catat alasan dan buka periode tanpa membuka final"]
+  n((Selesai))
+  a --> b
+  b --> c
+  c -->|Tidak| d
+  d --> b
+  c -->|Ya| e
+  e --> f
+  f --> g
+  g -->|Tidak| h
+  h --> f
+  g -->|Ya| i
+  i --> j
+  j -->|Belum| i
+  j -->|Ya| k
+  k --> l
+  l -->|Ya| m
+  m --> i
+  l -->|Tidak| n

@@ -1,0 +1,29 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-07 | Unggah dan verifikasi bukti"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC/Admin - Pilih objek dan unggah bukti"];
+c [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Sistem - Izin, tipe, ukuran dan\nrelasi valid?"];
+d [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Tolak unggahan, catat alasan"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Simpan privat, indeks dan versi"];
+f [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Mutu - Buka bukti sesuai mandat"];
+g [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Bukti relevan dan sah?"];
+h [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Mutu - Catat perlu perbaikan"];
+i [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC - Buat versi bukti koreksi"];
+j [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Mutu - Tandai terverifikasi"];
+k [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Audit dan perbarui label\nverifikasi"];
+l [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d [label="[Tidak]"];
+d -> b;
+c -> e [label="[Ya]"];
+e -> f;
+f -> g;
+g -> h [label="[Tidak]"];
+h -> i;
+i -> b;
+g -> j [label="[Ya]"];
+j -> k;
+k -> l;
+}

@@ -1,0 +1,28 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-04 | Addendum rencana setelah pengesahan"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pejabat unit - Ajukan alasan perubahan"];
+c [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Otorisasi revisi dan periode sah?"];
+d [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Tolak, pertahankan final aktif"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Penyusun - Susun draft addendum, referensi\nbaseline"];
+f [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pejabat - Ajukan dan jalankan AD-03"];
+g [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Keputusan?"];
+h [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Penyusun - Buat draft revisi baru"];
+i [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Aktifkan versi sah, simpan\nbaseline awal"];
+j [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Final lama tetap aktif, arsip\npenolakan"];
+k [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d [label="[Tidak]"];
+d -> k;
+c -> e [label="[Ya]"];
+e -> f;
+f -> g;
+g -> h [label="[Revisi]"];
+h -> e;
+g -> i [label="[Disetujui]"];
+g -> j [label="[Ditolak]"];
+i -> k;
+j -> k;
+}

@@ -1,0 +1,40 @@
+flowchart TD
+  a((Mulai))
+  b{"Sistem - Mandat, versi dan tahap aktif sah?"}
+  c["Sistem - Tolak aksi, status tetap"]
+  d["Reviewer - Mulai review dan catat temuan"]
+  e{"Keputusan sesuai mandat tahap?"}
+  f["Sistem - Catat REVISION_REQUIRED dan alasan"]
+  g["Sistem - Catat REJECTED dan alasan"]
+  h{"Sistem - Tahap akhir?"}
+  i["Sistem - Aktifkan tahap berikutnya"]
+  j["Sistem - Siapkan artefak dari snapshot"]
+  k{"Artefak, guard final dan mandat masih sah?"}
+  l{"Gagal teknis dan retry diizinkan?"}
+  m["Sistem - Catat gagal, tetap IN_REVIEW"]
+  n["Sistem - Retry idempoten"]
+  o["Sistem - Commit APPROVED dan pointer final atomik"]
+  p["Sistem - Audit dan notifikasi setelah commit"]
+  q((Selesai))
+  a --> b
+  b -->|Tidak| c
+  c --> q
+  b -->|Ya| d
+  d --> e
+  e -->|Revisi| f
+  e -->|Tolak| g
+  e -->|Setuju| h
+  h -->|Tidak| i
+  i --> b
+  h -->|Ya| j
+  j --> k
+  k -->|Ya| o
+  k -->|Tidak| l
+  l -->|Ya| m
+  m --> n
+  n --> j
+  l -->|Tidak| c
+  f --> p
+  g --> p
+  o --> p
+  p --> q

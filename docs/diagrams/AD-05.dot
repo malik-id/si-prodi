@@ -1,0 +1,30 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-05 | Realisasi program kerja"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Program sah atau draft darurat,\nakses dan periode valid?"];
+c [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Tolak perubahan"];
+d [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC - Input aktivitas, progress, luaran dan\nkendala"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC - Pilih status/transisi"];
+f [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Sistem - TR-EXE, progress, bukti\ndan alasan valid?"];
+g [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC - Perbaiki data atau minta otorisasi"];
+h [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Simpan realisasi dan histori\nstatus"];
+i [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Program tambahan belum sah?"];
+j [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Tandai draft nonresmi"];
+k [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Perbarui rekap resmi sesuai\nbaseline"];
+l [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c [label="[Tidak]"];
+c -> l;
+b -> d [label="[Ya]"];
+d -> e;
+e -> f;
+f -> g [label="[Tidak]"];
+g -> d;
+f -> h [label="[Ya]"];
+h -> i;
+i -> j [label="[Ya]"];
+i -> k [label="[Tidak]"];
+j -> l;
+k -> l;
+}

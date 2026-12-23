@@ -1,0 +1,45 @@
+digraph G {
+graph [rankdir=LR,bgcolor="white",pad=0.25,nodesep=0.33,ranksep=1.0,splines=polyline,fontname="DejaVu Sans",labelloc=t,fontsize=18,label="SI-PRODI | Perencanaan dan persetujuan"];
+node [fontname="DejaVu Sans",fontsize=11]; edge [dir=none,color="#94A3B8",penwidth=0.8];
+{rank=same;
+A02 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-02\nPimpinan Universitas"];
+A04 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-04\nDekan"];
+A05 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-05\nAdmin Fakultas"];
+A06 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-06\nPenjaminan Mutu Fakultas"];
+A07 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-07\nKaprodi"];
+A08 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-08\nSekretaris/Admin Prodi"];
+A09 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-09\nDosen/PIC"];
+}
+subgraph cluster_system { label="Batas sistem SI-PRODI"; color="#2563EB"; style=rounded; {rank=same;
+UC09 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-09\nSusun draft usulan program kerja"];
+UC10 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-10\nKelola kegiatan bersama lintas prodi"];
+UC11 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-11\nPratinjau, validasi dan ajukan usulan"];
+UC12 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-12\nReview dan putuskan dokumen"];
+UC13 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-13\nBuat draft revisi setelah review"];
+UC14 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-14\nAjukan addendum rencana yang disahkan"];
+}}
+A07 -> UC09 [color="#334155",penwidth=1.4];
+A08 -> UC09;
+A05 -> UC09;
+A04 -> UC09;
+A09 -> UC09;
+A05 -> UC10 [color="#334155",penwidth=1.4];
+A04 -> UC10;
+A07 -> UC10;
+A08 -> UC10;
+A09 -> UC10;
+A07 -> UC11 [color="#334155",penwidth=1.4];
+A04 -> UC11;
+A04 -> UC12 [color="#334155",penwidth=1.4];
+A06 -> UC12;
+A02 -> UC12;
+A05 -> UC12;
+A07 -> UC13 [color="#334155",penwidth=1.4];
+A08 -> UC13;
+A05 -> UC13;
+A04 -> UC13;
+A07 -> UC14 [color="#334155",penwidth=1.4];
+A04 -> UC14;
+A05 -> UC14;
+A08 -> UC14;
+}

@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+skinparam shadowing false
+title SI-PRODI - Perencanaan dan persetujuan
+actor "Pimpinan Universitas" as A02
+actor "Dekan" as A04
+actor "Admin Fakultas" as A05
+actor "Penjaminan Mutu Fakultas" as A06
+actor "Kaprodi" as A07
+actor "Sekretaris/Admin Prodi" as A08
+actor "Dosen/PIC" as A09
+rectangle "SI-PRODI" {
+  usecase "UC-09\nSusun draft usulan program kerja" as UC09
+  usecase "UC-10\nKelola kegiatan bersama lintas prodi" as UC10
+  usecase "UC-11\nPratinjau, validasi dan ajukan usulan" as UC11
+  usecase "UC-12\nReview dan putuskan dokumen" as UC12
+  usecase "UC-13\nBuat draft revisi setelah review" as UC13
+  usecase "UC-14\nAjukan addendum rencana yang disahkan" as UC14
+}
+A07 -- UC09
+A08 -- UC09
+A05 -- UC09
+A04 -- UC09
+A09 -- UC09
+A05 -- UC10
+A04 -- UC10
+A07 -- UC10
+A08 -- UC10
+A09 -- UC10
+A07 -- UC11
+A04 -- UC11
+A04 -- UC12
+A06 -- UC12
+A02 -- UC12
+A05 -- UC12
+A07 -- UC13
+A08 -- UC13
+A05 -- UC13
+A04 -- UC13
+A07 -- UC14
+A04 -- UC14
+A05 -- UC14
+A08 -- UC14
+@enduml

@@ -1,0 +1,58 @@
+digraph G {
+graph [rankdir=LR,bgcolor="white",pad=0.25,nodesep=0.33,ranksep=1.0,splines=polyline,fontname="DejaVu Sans",labelloc=t,fontsize=18,label="SI-PRODI | Organisasi, akses, periode dan akademik"];
+node [fontname="DejaVu Sans",fontsize=11]; edge [dir=none,color="#94A3B8",penwidth=0.8];
+{rank=same;
+A01 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-01\nSuper Admin"];
+A02 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-02\nPimpinan Universitas"];
+A03 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-03\nLPM"];
+A04 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-04\nDekan"];
+A05 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-05\nAdmin Fakultas"];
+A06 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-06\nPenjaminan Mutu Fakultas"];
+A07 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-07\nKaprodi"];
+A08 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-08\nSekretaris/Admin Prodi"];
+A09 [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",label="ACT-09\nDosen/PIC"];
+}
+subgraph cluster_system { label="Batas sistem SI-PRODI"; color="#2563EB"; style=rounded; {rank=same;
+UC01 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-01\nKelola organisasi dan profil unit"];
+UC02 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-02\nAutentikasi dan pemilihan konteks kerja"];
+UC03 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-03\nKelola pengguna, peran dan delegasi"];
+UC04 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-04\nKelola periode akademik"];
+UC05 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-05\nKelola data mahasiswa dan dosen"];
+UC06 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-06\nKelola kurikulum, mata kuliah dan RPS"];
+UC07 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-07\nImpor dan rekap data akademik"];
+UC08 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-08\nKelola data pendukung tridharma dan integrasi"];
+UC31 [shape=ellipse,style=filled,fillcolor="#EFF6FF",color="#2563EB",label="UC-31\nTelusuri audit dan riwayat perubahan"];
+}}
+A01 -> UC01 [color="#334155",penwidth=1.4];
+A07 -> UC02 [color="#334155",penwidth=1.4];
+A01 -> UC02;
+A02 -> UC02;
+A03 -> UC02;
+A04 -> UC02;
+A05 -> UC02;
+A06 -> UC02;
+A08 -> UC02;
+A09 -> UC02;
+A01 -> UC03 [color="#334155",penwidth=1.4];
+A01 -> UC04 [color="#334155",penwidth=1.4];
+A07 -> UC05 [color="#334155",penwidth=1.4];
+A08 -> UC05;
+A05 -> UC05;
+A04 -> UC05;
+A07 -> UC06 [color="#334155",penwidth=1.4];
+A08 -> UC06;
+A07 -> UC07 [color="#334155",penwidth=1.4];
+A08 -> UC07;
+A05 -> UC07;
+A07 -> UC08 [color="#334155",penwidth=1.4];
+A08 -> UC08;
+A05 -> UC08;
+A01 -> UC31 [color="#334155",penwidth=1.4];
+A04 -> UC31;
+A07 -> UC31;
+A03 -> UC31;
+A06 -> UC31;
+A02 -> UC31;
+A05 -> UC31;
+A08 -> UC31;
+}

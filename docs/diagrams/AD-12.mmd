@@ -1,0 +1,26 @@
+flowchart TD
+  a((Mulai))
+  b["Pejabat - Pilih final aktif dan alasan koreksi"]
+  c{"Otorisasi revisi, periode dan scope sah?"}
+  d["Sistem - Tolak tanpa mengubah final"]
+  e["Sistem - Buat draft baru dari snapshot historis"]
+  f["Penyusun - Koreksi sumber/narasi yang diizinkan"]
+  g["Pejabat - Ajukan revisi, jalankan AD-03"]
+  h{"Pengganti disahkan?"}
+  i["Sistem - Final lama tetap aktif"]
+  j["Sistem - Aktifkan final baru dan tandai lama SUPERSEDED secara atomik"]
+  k["Pengguna - Unduh arsip sesuai versi dan izin"]
+  l((Selesai))
+  a --> b
+  b --> c
+  c -->|Tidak| d
+  d --> l
+  c -->|Ya| e
+  e --> f
+  f --> g
+  g --> h
+  h -->|Tidak| i
+  i --> k
+  h -->|Ya| j
+  j --> k
+  k --> l

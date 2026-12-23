@@ -1,0 +1,36 @@
+flowchart TD
+  a((Mulai))
+  b["Admin Fakultas - Pilih periode dan prodi wajib"]
+  c["Sistem - Ambil LPJ prodi final dan data fakultas"]
+  d{"Semua sumber wajib final?"}
+  e["Admin - Simpan draft belum lengkap"]
+  f{"Pengecualian sah tersedia?"}
+  g["Admin - Catat sumber, alasan dan dampak pengecualian"]
+  h["Sistem - Deduplikasi kegiatan dan individu"]
+  i["Sistem - Agregasi KPI sesuai definisi"]
+  j["Admin/Dekan - Review konsolidasi dan narasi"]
+  k["Pejabat - Ajukan sesuai mandat, jalankan AD-03"]
+  l{"Keputusan?"}
+  m["Penyusun - Buat draft revisi baru"]
+  n["Sistem - Simpan final fakultas dengan referensi versi"]
+  o["Sistem - Arsip penolakan"]
+  p((Selesai))
+  a --> b
+  b --> c
+  c --> d
+  d -->|Tidak| e
+  e --> f
+  f -->|Tidak - tunggu sumber final| p
+  f -->|Ya| g
+  d -->|Ya| h
+  g --> h
+  h --> i
+  i --> j
+  j --> k
+  k --> l
+  l -->|Revisi| m
+  m --> c
+  l -->|Disetujui| n
+  l -->|Ditolak| o
+  n --> p
+  o --> p

@@ -1,0 +1,30 @@
+digraph ERD {
+graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.32", ranksep="0.75", splines=polyline, fontname="DejaVu Sans", labelloc=t, label="ERD 04 Realisasi dan bukti", fontsize=18];
+node [shape=plain, fontname="DejaVu Sans", fontsize=10];
+edge [color="#64748b", arrowsize=0.6, arrowhead=crow, arrowtail=tee, dir=both];
+program_realizations [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>program_realizations</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">work_program_id</TD></TR><TR><TD ALIGN="LEFT">program_version_id</TD></TR></TABLE>>];
+program_contributions [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>program_contributions</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">work_program_id</TD></TR><TR><TD ALIGN="LEFT">program_version_id</TD></TR><TR><TD ALIGN="LEFT">participant_unit_period_id</TD></TR></TABLE>>];
+evidences [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>evidences</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">unit_period_id</TD></TR></TABLE>>];
+evidence_versions [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>evidence_versions</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">evidence_id</TD></TR></TABLE>>];
+evidence_reviews [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>evidence_reviews</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">evidence_version_id</TD></TR><TR><TD ALIGN="LEFT">actor_assignment_id</TD></TR></TABLE>>];
+realization_evidence_links [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>realization_evidence_links</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">realization_id</TD></TR><TR><TD ALIGN="LEFT">evidence_version_id</TD></TR></TABLE>>];
+contribution_evidence_links [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>contribution_evidence_links</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">contribution_id</TD></TR><TR><TD ALIGN="LEFT">evidence_version_id</TD></TR></TABLE>>];
+unit_periods [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>unit_periods</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR></TABLE>>];
+user_role_assignments [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>user_role_assignments</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR></TABLE>>];
+users [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>users</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR></TABLE>>];
+work_program_versions [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#E2E8F0"><B>work_program_versions</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR></TABLE>>];
+work_program_versions -> program_realizations;
+users -> program_realizations;
+work_program_versions -> program_contributions;
+users -> program_contributions;
+unit_periods -> evidences;
+users -> evidences;
+evidences -> evidence_versions;
+users -> evidence_versions;
+evidence_versions -> evidence_reviews;
+user_role_assignments -> evidence_reviews;
+program_realizations -> realization_evidence_links;
+evidence_versions -> realization_evidence_links;
+program_contributions -> contribution_evidence_links;
+evidence_versions -> contribution_evidence_links;
+}

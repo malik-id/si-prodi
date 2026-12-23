@@ -1,0 +1,35 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-01 | Persiapan dan penutupan periode"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Super Admin - Buat periode dan tenggat"];
+c [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Sistem - Periode unik dan tanggal\nvalid?"];
+d [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Super Admin - Perbaiki konfigurasi"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Super Admin - Buka periode"];
+f [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Admin unit - Kelola atau impor data"];
+g [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Sistem - Validasi data lulus?"];
+h [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Admin unit - Koreksi data invalid"];
+i [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Unit - Gunakan data dan jalankan siklus\nsemester"];
+j [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Pejabat - Tutup periode?"];
+k [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Catat penutupan dan audit"];
+l [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Pejabat - Reopen diotorisasi?"];
+m [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Catat alasan dan buka periode\ntanpa membuka final"];
+n [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d [label="[Tidak]"];
+d -> b;
+c -> e [label="[Ya]"];
+e -> f;
+f -> g;
+g -> h [label="[Tidak]"];
+h -> f;
+g -> i [label="[Ya]"];
+i -> j;
+j -> i [label="[Belum]"];
+j -> k [label="[Ya]"];
+k -> l;
+l -> m [label="[Ya]"];
+m -> i;
+l -> n [label="[Tidak]"];
+}

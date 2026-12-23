@@ -1,0 +1,26 @@
+digraph ERD {
+graph [rankdir=LR, bgcolor="white", pad="0.25", nodesep="0.32", ranksep="0.75", splines=polyline, fontname="DejaVu Sans", labelloc=t, label="ERD 01 Organisasi dan akses", fontsize=18];
+node [shape=plain, fontname="DejaVu Sans", fontsize=10];
+edge [color="#64748b", arrowsize=0.6, arrowhead=crow, arrowtail=tee, dir=both];
+universities [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>universities</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR></TABLE>>];
+organizational_units [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>organizational_units</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">university_id</TD></TR></TABLE>>];
+unit_hierarchy_history [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>unit_hierarchy_history</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">university_id</TD></TR><TR><TD ALIGN="LEFT">unit_id</TD></TR><TR><TD ALIGN="LEFT">parent_unit_id</TD></TR></TABLE>>];
+unit_profile_versions [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>unit_profile_versions</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">unit_id</TD></TR></TABLE>>];
+users [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>users</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR></TABLE>>];
+roles [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>roles</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR></TABLE>>];
+permissions [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>permissions</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR></TABLE>>];
+role_permissions [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>role_permissions</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">role_id</TD></TR><TR><TD ALIGN="LEFT">permission_id</TD></TR></TABLE>>];
+user_role_assignments [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>user_role_assignments</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">user_id</TD></TR><TR><TD ALIGN="LEFT">role_id</TD></TR><TR><TD ALIGN="LEFT">unit_id</TD></TR><TR><TD ALIGN="LEFT">delegated_from_id</TD></TR></TABLE>>];
+unit_officials [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5"><TR><TD BGCOLOR="#DCEAFE"><B>unit_officials</B></TD></TR><TR><TD ALIGN="LEFT">id (PK)</TD></TR><TR><TD ALIGN="LEFT">unit_id</TD></TR><TR><TD ALIGN="LEFT">user_id</TD></TR></TABLE>>];
+universities -> organizational_units;
+organizational_units -> unit_hierarchy_history;
+organizational_units -> unit_profile_versions;
+roles -> role_permissions;
+permissions -> role_permissions;
+users -> user_role_assignments;
+roles -> user_role_assignments;
+organizational_units -> user_role_assignments;
+user_role_assignments -> user_role_assignments;
+organizational_units -> unit_officials;
+users -> unit_officials;
+}

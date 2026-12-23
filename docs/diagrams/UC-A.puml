@@ -1,0 +1,57 @@
+@startuml
+left to right direction
+skinparam shadowing false
+title SI-PRODI - Organisasi, akses, periode dan akademik
+actor "Super Admin" as A01
+actor "Pimpinan Universitas" as A02
+actor "LPM" as A03
+actor "Dekan" as A04
+actor "Admin Fakultas" as A05
+actor "Penjaminan Mutu Fakultas" as A06
+actor "Kaprodi" as A07
+actor "Sekretaris/Admin Prodi" as A08
+actor "Dosen/PIC" as A09
+rectangle "SI-PRODI" {
+  usecase "UC-01\nKelola organisasi dan profil unit" as UC01
+  usecase "UC-02\nAutentikasi dan pemilihan konteks kerja" as UC02
+  usecase "UC-03\nKelola pengguna, peran dan delegasi" as UC03
+  usecase "UC-04\nKelola periode akademik" as UC04
+  usecase "UC-05\nKelola data mahasiswa dan dosen" as UC05
+  usecase "UC-06\nKelola kurikulum, mata kuliah dan RPS" as UC06
+  usecase "UC-07\nImpor dan rekap data akademik" as UC07
+  usecase "UC-08\nKelola data pendukung tridharma dan integrasi" as UC08
+  usecase "UC-31\nTelusuri audit dan riwayat perubahan" as UC31
+}
+A01 -- UC01
+A07 -- UC02
+A01 -- UC02
+A02 -- UC02
+A03 -- UC02
+A04 -- UC02
+A05 -- UC02
+A06 -- UC02
+A08 -- UC02
+A09 -- UC02
+A01 -- UC03
+A01 -- UC04
+A07 -- UC05
+A08 -- UC05
+A05 -- UC05
+A04 -- UC05
+A07 -- UC06
+A08 -- UC06
+A07 -- UC07
+A08 -- UC07
+A05 -- UC07
+A07 -- UC08
+A08 -- UC08
+A05 -- UC08
+A01 -- UC31
+A04 -- UC31
+A07 -- UC31
+A03 -- UC31
+A06 -- UC31
+A02 -- UC31
+A05 -- UC31
+A08 -- UC31
+@enduml

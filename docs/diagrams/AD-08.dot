@@ -1,0 +1,32 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-08 | Pengukuran dan verifikasi KPI"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pengelola - Pilih definisi KPI, target dan\nperiode"];
+c [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pengelola - Input aktual, sumber dan bukti"];
+d [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Sistem - Data sesuai tipe dan\npopulasi?"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pengelola - Koreksi input"];
+f [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Data dan target/metode dapat\ndievaluasi?"];
+g [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Tandai N/A atau belum terukur"];
+h [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Hitung sesuai arah, rasio atau\nrubrik"];
+i [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Mutu - Verifikasi sumber dan hasil"];
+j [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Verifikasi lulus?"];
+k [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Mutu - Catat koreksi"];
+l [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Simpan hasil terverifikasi dan\nlabel capaian"];
+m [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d;
+d -> e [label="[Tidak]"];
+e -> c;
+d -> f [label="[Ya]"];
+f -> g [label="[Tidak]"];
+f -> h [label="[Ya]"];
+g -> i;
+h -> i;
+i -> j;
+j -> k [label="[Tidak]"];
+k -> c;
+j -> l [label="[Ya]"];
+l -> m;
+}

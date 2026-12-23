@@ -1,0 +1,26 @@
+flowchart TD
+  a((Mulai))
+  b["Admin Fakultas - Buat satu ID kegiatan dan PIC"]
+  c["Admin Fakultas - Tetapkan peserta dan izin kontribusi"]
+  d{"Sistem - Owner dan peserta valid?"}
+  e["Admin Fakultas - Perbaiki relasi"]
+  f["PIC utama - Catat realisasi pemilik"]
+  g["PIC peserta - Catat kontribusi per unit"]
+  h{"Sistem - Akses, data dan relasi kontribusi valid?"}
+  i["PIC - Koreksi kontribusi"]
+  j["Sistem - Simpan kontribusi tanpa duplikasi program"]
+  k["Sistem - Tampilkan kontribusi prodi dan rekap fakultas unik"]
+  l((Selesai))
+  a --> b
+  b --> c
+  c --> d
+  d -->|Tidak| e
+  e --> c
+  d -->|Ya| f
+  f --> g
+  g --> h
+  h -->|Tidak| i
+  i --> g
+  h -->|Ya| j
+  j --> k
+  k --> l

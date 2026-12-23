@@ -1,0 +1,29 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-06 | Kegiatan bersama lintas prodi"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Admin Fakultas - Buat satu ID kegiatan dan\nPIC"];
+c [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Admin Fakultas - Tetapkan peserta dan izin\nkontribusi"];
+d [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Sistem - Owner dan peserta valid?"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Admin Fakultas - Perbaiki relasi"];
+f [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC utama - Catat realisasi pemilik"];
+g [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC peserta - Catat kontribusi per unit"];
+h [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Sistem - Akses, data dan relasi\nkontribusi valid?"];
+i [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="PIC - Koreksi kontribusi"];
+j [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Simpan kontribusi tanpa duplikasi\nprogram"];
+k [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Tampilkan kontribusi prodi dan\nrekap fakultas unik"];
+l [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d;
+d -> e [label="[Tidak]"];
+e -> c;
+d -> f [label="[Ya]"];
+f -> g;
+g -> h;
+h -> i [label="[Tidak]"];
+i -> g;
+h -> j [label="[Ya]"];
+j -> k;
+k -> l;
+}

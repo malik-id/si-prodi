@@ -1,0 +1,32 @@
+digraph G {
+graph [rankdir=TB,bgcolor="white",pad=0.22,nodesep=0.35,ranksep=0.42,fontname="DejaVu Sans",labelloc=t,fontsize=17,label="AD-02 | Penyusunan dan pengajuan usulan"];
+node [fontname="DejaVu Sans",fontsize=10,margin="0.14,0.08"]; edge [fontname="DejaVu Sans",fontsize=9,color="#475569",fontcolor="#334155",arrowsize=0.65];
+a [shape=circle,style=filled,fillcolor="#0F172A",label="",width=0.18,height=0.18,fixedsize=true];
+b [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Admin unit/Kaprodi - Susun draft"];
+c [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Validasi dan pratinjau"];
+d [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Lengkap dan pengaju/approver sah?"];
+e [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Admin unit - Perbaiki draft"];
+f [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Pejabat unit - Ajukan dokumen"];
+g [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Bekukan versi SUBMITTED"];
+h [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Reviewer/approver - Jalankan AD-03"];
+i [shape=diamond,style=filled,fillcolor="#FFF7ED",color="#C2410C",label="Status hasil review?"];
+j [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Penyusun - Buat draft revisi baru"];
+k [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Simpan baseline awal dan rencana\naktif"];
+l [shape=box,style="rounded,filled",fillcolor="#EFF6FF",color="#2563EB",label="Sistem - Arsip penolakan"];
+m [shape=doublecircle,style=filled,fillcolor="#0F172A",label="",width=0.20,height=0.20,fixedsize=true];
+a -> b;
+b -> c;
+c -> d;
+d -> e [label="[Tidak]"];
+e -> b;
+d -> f [label="[Ya]"];
+f -> g;
+g -> h;
+h -> i;
+i -> j [label="[REVISION_REQUIRED]"];
+j -> b;
+i -> k [label="[APPROVED]"];
+i -> l [label="[REJECTED]"];
+k -> m;
+l -> m;
+}

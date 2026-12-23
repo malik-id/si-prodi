@@ -1,0 +1,29 @@
+flowchart TD
+  a((Mulai))
+  b["Kaprodi/Admin - Pilih periode, rencana dan cut-off"]
+  c["Sistem - Rekap profil, realisasi, KPI, RTL dan bukti"]
+  d["Penyusun - Lengkapi narasi dan pratinjau"]
+  e{"Sistem - Guard kelengkapan dan konsistensi lulus?"}
+  f["Penyusun - Perbaiki sumber atau ajukan pengecualian sah"]
+  g["Kaprodi - Ajukan LPJ dan bekukan snapshot"]
+  h["Reviewer/approver - Jalankan AD-03"]
+  i{"Hasil review?"}
+  j["Penyusun - Buat versi revisi dan koreksi yang diizinkan"]
+  k["Sistem - Arsip final Word/PDF, snapshot dan indeks bukti"]
+  l["Sistem - Arsip penolakan"]
+  m((Selesai))
+  a --> b
+  b --> c
+  c --> d
+  d --> e
+  e -->|Tidak| f
+  f --> c
+  e -->|Ya| g
+  g --> h
+  h --> i
+  i -->|Revisi| j
+  j --> c
+  i -->|Disetujui| k
+  i -->|Ditolak| l
+  k --> m
+  l --> m

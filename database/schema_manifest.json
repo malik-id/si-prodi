@@ -1,0 +1,7479 @@
+{
+  "universities": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Identitas institusi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode unik",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama resmi",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [],
+    "unique": [
+      [
+        "code"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "organizational_units": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Entitas tunggal universitas, fakultas dan prodi; induk efektif di tabel histori.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "university_id",
+        "BIGINT UNSIGNED",
+        "Institusi",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode unit",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama unit",
+        false,
+        null
+      ],
+      [
+        "unit_type",
+        "ENUM('UNIVERSITY','FACULTY','STUDY_PROGRAM')",
+        "Jenis unit",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "university_id"
+        ],
+        "universities",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "university_id",
+        "code"
+      ],
+      [
+        "university_id",
+        "id"
+      ],
+      [
+        "university_id",
+        "root_slot"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": [
+      [
+        "root_slot",
+        "TINYINT UNSIGNED",
+        "CASE WHEN `unit_type`='UNIVERSITY' THEN 1 ELSE NULL END",
+        "Satu root per institusi"
+      ]
+    ]
+  },
+  "unit_hierarchy_history": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Hubungan induk dan anak efektif; satu induk terbuka per anak.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "university_id",
+        "BIGINT UNSIGNED",
+        "Institusi",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit anak",
+        false,
+        null
+      ],
+      [
+        "parent_unit_id",
+        "BIGINT UNSIGNED",
+        "Unit induk",
+        false,
+        null
+      ],
+      [
+        "valid_from",
+        "DATETIME(6)",
+        "Mulai berlaku UTC",
+        false,
+        null
+      ],
+      [
+        "valid_to",
+        "DATETIME(6)",
+        "Akhir eksklusif UTC; NULL masih terbuka",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "university_id",
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "university_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "university_id",
+          "parent_unit_id"
+        ],
+        "organizational_units",
+        [
+          "university_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "valid_from"
+      ],
+      [
+        "unit_id",
+        "open_slot"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`unit_id` <> `parent_unit_id`",
+      "`valid_to` IS NULL OR `valid_to` > `valid_from`"
+    ],
+    "gen": [
+      [
+        "open_slot",
+        "TINYINT UNSIGNED",
+        "CASE WHEN `valid_to` IS NULL THEN 1 ELSE NULL END",
+        "Satu histori induk terbuka"
+      ]
+    ]
+  },
+  "unit_profile_versions": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Profil/VMTS/logo dan identitas efektif.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi profil",
+        false,
+        null
+      ],
+      [
+        "valid_from",
+        "DATETIME(6)",
+        "Mulai berlaku",
+        false,
+        null
+      ],
+      [
+        "valid_to",
+        "DATETIME(6)",
+        "Akhir eksklusif",
+        true,
+        null
+      ],
+      [
+        "profile_json",
+        "JSON",
+        "Nama resmi, alamat, VMTS dan identitas",
+        false,
+        null
+      ],
+      [
+        "logo_storage_key",
+        "VARCHAR(191)",
+        "Objek logo privat dan immutable",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "version_no"
+      ],
+      [
+        "unit_id",
+        "open_slot"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`version_no` > 0",
+      "`valid_to` IS NULL OR `valid_to` > `valid_from`"
+    ],
+    "gen": [
+      [
+        "open_slot",
+        "TINYINT UNSIGNED",
+        "CASE WHEN `valid_to` IS NULL THEN 1 ELSE NULL END",
+        "Versi profil terbuka"
+      ]
+    ]
+  },
+  "users": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Akun autentikasi Laravel; password berisi hash, bukan plaintext.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama akun",
+        false,
+        null
+      ],
+      [
+        "email",
+        "VARCHAR(191)",
+        "Email login unik",
+        false,
+        null
+      ],
+      [
+        "password",
+        "VARCHAR(255)",
+        "Hash password",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "email_verified_at",
+        "DATETIME(6)",
+        "Waktu verifikasi email",
+        true,
+        null
+      ],
+      [
+        "remember_token",
+        "VARCHAR(100)",
+        "Token Laravel",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [],
+    "unique": [
+      [
+        "email"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "roles": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Katalog peran global.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode peran",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama peran",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [],
+    "unique": [
+      [
+        "code"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "permissions": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Katalog izin aksi granular.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode izin",
+        false,
+        null
+      ],
+      [
+        "description",
+        "TEXT",
+        "Fungsi yang diotorisasi",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [],
+    "unique": [
+      [
+        "code"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "role_permissions": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Izin dan cakupan per peran; SELF tidak diwariskan ke anak.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "role_id",
+        "BIGINT UNSIGNED",
+        "Peran",
+        false,
+        null
+      ],
+      [
+        "permission_id",
+        "BIGINT UNSIGNED",
+        "Izin",
+        false,
+        null
+      ],
+      [
+        "scope",
+        "ENUM('SELF','DESCENDANTS','ASSIGNED','PARTICIPATING')",
+        "Cakupan aksi",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "role_id"
+        ],
+        "roles",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "permission_id"
+        ],
+        "permissions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "role_id",
+        "permission_id",
+        "scope"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "user_role_assignments": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Penugasan peran unit dan masa berlaku; delegasi menunjuk penugasan asal.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "user_id",
+        "BIGINT UNSIGNED",
+        "Akun",
+        false,
+        null
+      ],
+      [
+        "role_id",
+        "BIGINT UNSIGNED",
+        "Peran",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit",
+        false,
+        null
+      ],
+      [
+        "delegated_from_id",
+        "BIGINT UNSIGNED",
+        "Penugasan asal",
+        true,
+        null
+      ],
+      [
+        "granted_by_user_id",
+        "BIGINT UNSIGNED",
+        "Pemberi mandat",
+        true,
+        null
+      ],
+      [
+        "valid_from",
+        "DATETIME(6)",
+        "Awal berlaku",
+        false,
+        null
+      ],
+      [
+        "valid_to",
+        "DATETIME(6)",
+        "Akhir eksklusif",
+        true,
+        null
+      ],
+      [
+        "revoked_at",
+        "DATETIME(6)",
+        "Waktu pencabutan",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "user_id"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "role_id"
+        ],
+        "roles",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "delegated_from_id"
+        ],
+        "user_role_assignments",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "granted_by_user_id"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "user_id",
+        "role_id",
+        "unit_id",
+        "valid_from"
+      ]
+    ],
+    "idx": [
+      [
+        "user_id",
+        "unit_id",
+        "revoked_at",
+        "valid_to"
+      ]
+    ],
+    "checks": [
+      "`valid_to` IS NULL OR `valid_to` > `valid_from`"
+    ],
+    "gen": []
+  },
+  "unit_officials": {
+    "group": "01 Organisasi dan akses",
+    "desc": "Pejabat penandatangan dan masa jabatan; tidak otomatis memberi hak akses.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit",
+        false,
+        null
+      ],
+      [
+        "user_id",
+        "BIGINT UNSIGNED",
+        "Akun pejabat jika ada",
+        true,
+        null
+      ],
+      [
+        "position_code",
+        "VARCHAR(191)",
+        "Kode jabatan",
+        false,
+        null
+      ],
+      [
+        "display_name",
+        "VARCHAR(191)",
+        "Nama dan gelar",
+        false,
+        null
+      ],
+      [
+        "identifier",
+        "VARCHAR(191)",
+        "NIDN/NIP jika diperlukan",
+        true,
+        null
+      ],
+      [
+        "valid_from",
+        "DATETIME(6)",
+        "Mulai berlaku",
+        false,
+        null
+      ],
+      [
+        "valid_to",
+        "DATETIME(6)",
+        "Akhir eksklusif",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "user_id"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "position_code",
+        "valid_from"
+      ],
+      [
+        "unit_id",
+        "position_code",
+        "open_slot"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`valid_to` IS NULL OR `valid_to` > `valid_from`"
+    ],
+    "gen": [
+      [
+        "open_slot",
+        "TINYINT UNSIGNED",
+        "CASE WHEN `valid_to` IS NULL THEN 1 ELSE NULL END",
+        "Satu jabatan terbuka per kode"
+      ]
+    ]
+  },
+  "academic_periods": {
+    "group": "02 Periode dan akademik",
+    "desc": "Periode akademik terpusat, beberapa periode boleh terbuka.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "university_id",
+        "BIGINT UNSIGNED",
+        "Institusi",
+        false,
+        null
+      ],
+      [
+        "start_year",
+        "SMALLINT UNSIGNED",
+        "Tahun awal TA",
+        false,
+        null
+      ],
+      [
+        "semester",
+        "ENUM('ODD','EVEN')",
+        "Ganjil/genap",
+        false,
+        null
+      ],
+      [
+        "start_date",
+        "DATE",
+        "Awal semester",
+        false,
+        null
+      ],
+      [
+        "end_date",
+        "DATE",
+        "Akhir semester",
+        false,
+        null
+      ],
+      [
+        "proposal_due_at",
+        "DATETIME(6)",
+        "Tenggat usulan UTC",
+        true,
+        null
+      ],
+      [
+        "report_due_at",
+        "DATETIME(6)",
+        "Tenggat LPJ UTC",
+        true,
+        null
+      ],
+      [
+        "status",
+        "ENUM('DRAFT','OPEN','CLOSED')",
+        "Status",
+        false,
+        "'DRAFT'"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "university_id"
+        ],
+        "universities",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "university_id",
+        "start_year",
+        "semester"
+      ],
+      [
+        "university_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`end_date` >= `start_date`"
+    ],
+    "gen": []
+  },
+  "unit_periods": {
+    "group": "02 Periode dan akademik",
+    "desc": "Konteks organisasi-semester; kebijakan pelaporan dan induk pada periode ditetapkan eksplisit.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "university_id",
+        "BIGINT UNSIGNED",
+        "Institusi",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit",
+        false,
+        null
+      ],
+      [
+        "academic_period_id",
+        "BIGINT UNSIGNED",
+        "Periode",
+        false,
+        null
+      ],
+      [
+        "parent_unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks induk pada semester",
+        true,
+        null
+      ],
+      [
+        "requires_proposal",
+        "BOOLEAN",
+        "Wajib usulan",
+        false,
+        "TRUE"
+      ],
+      [
+        "requires_report",
+        "BOOLEAN",
+        "Wajib LPJ",
+        false,
+        "TRUE"
+      ],
+      [
+        "status",
+        "ENUM('DRAFT','OPEN','CLOSED')",
+        "Status ruang kerja",
+        false,
+        "'DRAFT'"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "university_id",
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "university_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "university_id",
+          "academic_period_id"
+        ],
+        "academic_periods",
+        [
+          "university_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "academic_period_id",
+          "parent_unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "academic_period_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "academic_period_id"
+      ],
+      [
+        "academic_period_id",
+        "id"
+      ],
+      [
+        "unit_id",
+        "id"
+      ],
+      [
+        "unit_id",
+        "academic_period_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "curricula": {
+    "group": "02 Periode dan akademik",
+    "desc": "Kurikulum per prodi; versi tidak diubah setelah dipakai.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit prodi",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode kurikulum",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama",
+        false,
+        null
+      ],
+      [
+        "effective_year",
+        "SMALLINT UNSIGNED",
+        "Tahun berlaku",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "code"
+      ],
+      [
+        "unit_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "curriculum_cohorts": {
+    "group": "02 Periode dan akademik",
+    "desc": "Pemetaan kurikulum menurut angkatan dan jalur masuk.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Prodi",
+        false,
+        null
+      ],
+      [
+        "curriculum_id",
+        "BIGINT UNSIGNED",
+        "Kurikulum",
+        false,
+        null
+      ],
+      [
+        "cohort_year",
+        "SMALLINT UNSIGNED",
+        "Angkatan",
+        false,
+        null
+      ],
+      [
+        "entry_path",
+        "VARCHAR(191)",
+        "Jalur masuk; kode terkonfigurasi",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id",
+          "curriculum_id"
+        ],
+        "curricula",
+        [
+          "unit_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "cohort_year",
+        "entry_path"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "students": {
+    "group": "02 Periode dan akademik",
+    "desc": "Identitas minimum mahasiswa; NIM unik dalam institusi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "university_id",
+        "BIGINT UNSIGNED",
+        "Institusi",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Prodi saat ini",
+        false,
+        null
+      ],
+      [
+        "curriculum_id",
+        "BIGINT UNSIGNED",
+        "Kurikulum prodi saat ini",
+        true,
+        null
+      ],
+      [
+        "nim",
+        "VARCHAR(191)",
+        "NIM sebagai string",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama mahasiswa",
+        false,
+        null
+      ],
+      [
+        "cohort_year",
+        "SMALLINT UNSIGNED",
+        "Angkatan",
+        false,
+        null
+      ],
+      [
+        "entry_path",
+        "VARCHAR(191)",
+        "Jalur masuk",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif sebagai master",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "university_id",
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "university_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_id",
+          "curriculum_id"
+        ],
+        "curricula",
+        [
+          "unit_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "university_id",
+        "nim"
+      ],
+      [
+        "university_id",
+        "id"
+      ]
+    ],
+    "idx": [
+      [
+        "unit_id",
+        "cohort_year"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  },
+  "student_semester_records": {
+    "group": "02 Periode dan akademik",
+    "desc": "Status historis satu mahasiswa per semester, termasuk prodi/kurikulum pada semester.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "university_id",
+        "BIGINT UNSIGNED",
+        "Institusi",
+        false,
+        null
+      ],
+      [
+        "academic_period_id",
+        "BIGINT UNSIGNED",
+        "Periode",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Prodi pada periode",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks unit periode",
+        false,
+        null
+      ],
+      [
+        "student_id",
+        "BIGINT UNSIGNED",
+        "Mahasiswa",
+        false,
+        null
+      ],
+      [
+        "curriculum_id",
+        "BIGINT UNSIGNED",
+        "Kurikulum pada periode",
+        true,
+        null
+      ],
+      [
+        "status",
+        "VARCHAR(191)",
+        "Kode status; UNKNOWN untuk data belum diketahui",
+        false,
+        null
+      ],
+      [
+        "source",
+        "VARCHAR(191)",
+        "Sumber resmi",
+        false,
+        null
+      ],
+      [
+        "observed_at",
+        "DATETIME(6)",
+        "Tanggal cut-off pengamatan",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "university_id",
+          "student_id"
+        ],
+        "students",
+        [
+          "university_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "university_id",
+          "academic_period_id"
+        ],
+        "academic_periods",
+        [
+          "university_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "university_id",
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "university_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_id",
+          "academic_period_id",
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "unit_id",
+          "academic_period_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_id",
+          "curriculum_id"
+        ],
+        "curricula",
+        [
+          "unit_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "student_id",
+        "academic_period_id"
+      ]
+    ],
+    "idx": [
+      [
+        "unit_period_id",
+        "status"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  },
+  "lecturers": {
+    "group": "02 Periode dan akademik",
+    "desc": "Individu dosen unik di institusi; penugasan lintas prodi terpisah.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "university_id",
+        "BIGINT UNSIGNED",
+        "Institusi",
+        false,
+        null
+      ],
+      [
+        "homebase_unit_id",
+        "BIGINT UNSIGNED",
+        "Homebase",
+        false,
+        null
+      ],
+      [
+        "personnel_code",
+        "VARCHAR(191)",
+        "Kode SDM stabil",
+        false,
+        null
+      ],
+      [
+        "nidn",
+        "VARCHAR(191)",
+        "NIDN/NIDK bila ada",
+        true,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama dan gelar",
+        false,
+        null
+      ],
+      [
+        "education",
+        "VARCHAR(191)",
+        "Pendidikan terakhir",
+        true,
+        null
+      ],
+      [
+        "academic_rank",
+        "VARCHAR(191)",
+        "Jabatan fungsional",
+        true,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "university_id",
+          "homebase_unit_id"
+        ],
+        "organizational_units",
+        [
+          "university_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "university_id",
+        "personnel_code"
+      ],
+      [
+        "university_id",
+        "nidn"
+      ],
+      [
+        "university_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "lecturer_assignments": {
+    "group": "02 Periode dan akademik",
+    "desc": "Penugasan dosen pada unit/semester; satu dosen dapat muncul di beberapa unit.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "lecturer_id",
+        "BIGINT UNSIGNED",
+        "Dosen",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks semester",
+        false,
+        null
+      ],
+      [
+        "assignment_type",
+        "VARCHAR(191)",
+        "Jenis penugasan",
+        false,
+        null
+      ],
+      [
+        "qualification_snapshot",
+        "JSON",
+        "Kualifikasi dan homebase pada periode",
+        true,
+        null
+      ],
+      [
+        "source",
+        "VARCHAR(191)",
+        "Sumber",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "lecturer_id"
+        ],
+        "lecturers",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "lecturer_id",
+        "unit_period_id",
+        "assignment_type"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "courses": {
+    "group": "02 Periode dan akademik",
+    "desc": "Master mata kuliah per prodi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Prodi",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode MK",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama mata kuliah",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "code"
+      ],
+      [
+        "unit_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "curriculum_courses": {
+    "group": "02 Periode dan akademik",
+    "desc": "Mata kuliah dalam kurikulum; SKS dan semester bervariasi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Prodi",
+        false,
+        null
+      ],
+      [
+        "curriculum_id",
+        "BIGINT UNSIGNED",
+        "Kurikulum",
+        false,
+        null
+      ],
+      [
+        "course_id",
+        "BIGINT UNSIGNED",
+        "Mata kuliah",
+        false,
+        null
+      ],
+      [
+        "semester_no",
+        "TINYINT UNSIGNED",
+        "Semester rekomendasi",
+        false,
+        null
+      ],
+      [
+        "credits",
+        "DECIMAL(5,2)",
+        "SKS",
+        false,
+        null
+      ],
+      [
+        "course_type",
+        "ENUM('REQUIRED','ELECTIVE')",
+        "Jenis",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id",
+          "curriculum_id"
+        ],
+        "curricula",
+        [
+          "unit_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_id",
+          "course_id"
+        ],
+        "courses",
+        [
+          "unit_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "curriculum_id",
+        "course_id"
+      ],
+      [
+        "unit_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`semester_no` > 0",
+      "`credits` > 0"
+    ],
+    "gen": []
+  },
+  "course_offerings": {
+    "group": "02 Periode dan akademik",
+    "desc": "Penawaran MK per semester/kelas; RPS dikelola di tabel versi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Prodi",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks semester",
+        false,
+        null
+      ],
+      [
+        "curriculum_course_id",
+        "BIGINT UNSIGNED",
+        "MK kurikulum",
+        false,
+        null
+      ],
+      [
+        "class_code",
+        "VARCHAR(191)",
+        "Kode kelas/kelompok",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id",
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "unit_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_id",
+          "curriculum_course_id"
+        ],
+        "curriculum_courses",
+        [
+          "unit_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_period_id",
+        "curriculum_course_id",
+        "class_code"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "rps_versions": {
+    "group": "02 Periode dan akademik",
+    "desc": "Riwayat dokumen RPS untuk penawaran MK.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "course_offering_id",
+        "BIGINT UNSIGNED",
+        "Penawaran MK",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('DRAFT','SUBMITTED','VALIDATED','NEEDS_CORRECTION')",
+        "Status RPS",
+        false,
+        null
+      ],
+      [
+        "storage_key",
+        "VARCHAR(191)",
+        "Objek berkas immutable",
+        true,
+        null
+      ],
+      [
+        "validated_by",
+        "BIGINT UNSIGNED",
+        "Validator",
+        true,
+        null
+      ],
+      [
+        "validated_at",
+        "DATETIME(6)",
+        "Waktu validasi",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "course_offering_id"
+        ],
+        "course_offerings",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "validated_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "course_offering_id",
+        "version_no"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "academic_records": {
+    "group": "02 Periode dan akademik",
+    "desc": "Data pendukung tridharma/tugas akhir/prestasi/mitra/fasilitas; ekstensi jenis berbasis schema JSON tervalidasi, rekap atau individu.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks semester",
+        false,
+        null
+      ],
+      [
+        "record_type",
+        "ENUM('THESIS','RESEARCH','PUBLICATION','COMMUNITY_SERVICE','ACHIEVEMENT','PARTNERSHIP','FACILITY')",
+        "Jenis",
+        false,
+        null
+      ],
+      [
+        "external_key",
+        "VARCHAR(191)",
+        "Kunci sumber stabil pada jenis/konteks",
+        false,
+        null
+      ],
+      [
+        "identity_key",
+        "VARCHAR(191)",
+        "Kunci objek lintas unit untuk dedup jika ada",
+        true,
+        null
+      ],
+      [
+        "title",
+        "VARCHAR(191)",
+        "Nama/judul",
+        false,
+        null
+      ],
+      [
+        "record_date",
+        "DATE",
+        "Tanggal",
+        true,
+        null
+      ],
+      [
+        "data_level",
+        "ENUM('ITEM','AGGREGATE')",
+        "Butir atau rekap",
+        false,
+        null
+      ],
+      [
+        "details",
+        "JSON",
+        "Payload sesuai schema jenis dan versi",
+        false,
+        null
+      ],
+      [
+        "schema_version",
+        "INT UNSIGNED",
+        "Versi schema payload",
+        false,
+        "1"
+      ],
+      [
+        "source",
+        "VARCHAR(191)",
+        "Sumber",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_period_id",
+        "record_type",
+        "external_key"
+      ]
+    ],
+    "idx": [
+      [
+        "record_type",
+        "identity_key"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  },
+  "import_batches": {
+    "group": "02 Periode dan akademik",
+    "desc": "Riwayat impor CSV/XLSX atau API, preview, komit dan rekonsiliasi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks",
+        false,
+        null
+      ],
+      [
+        "requested_by",
+        "BIGINT UNSIGNED",
+        "Pengguna",
+        false,
+        null
+      ],
+      [
+        "dataset",
+        "VARCHAR(191)",
+        "Jenis dataset",
+        false,
+        null
+      ],
+      [
+        "source_key",
+        "VARCHAR(191)",
+        "Objek sumber privat",
+        false,
+        null
+      ],
+      [
+        "source_hash",
+        "CHAR(64)",
+        "SHA-256",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('PREVIEW','VALIDATED','COMMITTED','FAILED')",
+        "Status",
+        false,
+        null
+      ],
+      [
+        "summary",
+        "JSON",
+        "Ringkasan hasil",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "requested_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "import_rows": {
+    "group": "02 Periode dan akademik",
+    "desc": "Hasil validasi baris impor; payload dibatasi dan diretentikan.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "import_batch_id",
+        "BIGINT UNSIGNED",
+        "Batch",
+        false,
+        null
+      ],
+      [
+        "row_no",
+        "INT UNSIGNED",
+        "Nomor baris",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('VALID','INVALID','DUPLICATE','IMPORTED')",
+        "Hasil",
+        false,
+        null
+      ],
+      [
+        "errors",
+        "JSON",
+        "Kesalahan per kolom",
+        true,
+        null
+      ],
+      [
+        "normalized_payload",
+        "JSON",
+        "Data untuk preview",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "import_batch_id"
+        ],
+        "import_batches",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "import_batch_id",
+        "row_no"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "program_categories": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Kategori kegiatan terkonfigurasi dan berversi; diwariskan/override lewat kode.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit sumber",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode bidang",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama bidang",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "code",
+        "version_no"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "strategic_standards": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Sasaran renstra, mutu dan akreditasi yang dapat dikonfigurasi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit sumber",
+        false,
+        null
+      ],
+      [
+        "standard_type",
+        "ENUM('STRATEGIC','QUALITY','ACCREDITATION')",
+        "Jenis",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi",
+        false,
+        null
+      ],
+      [
+        "title",
+        "VARCHAR(191)",
+        "Judul",
+        false,
+        null
+      ],
+      [
+        "description",
+        "TEXT",
+        "Deskripsi",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "standard_type",
+        "code",
+        "version_no"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "report_templates": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Katalog template per unit dan tipe dokumen.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit sumber",
+        false,
+        null
+      ],
+      [
+        "document_type",
+        "ENUM('PROPOSAL','LPJ')",
+        "Jenis",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "document_type",
+        "code"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "report_template_versions": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Template immutable; konfigurasi kolom target, heading, render engine.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "template_id",
+        "BIGINT UNSIGNED",
+        "Template",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi",
+        false,
+        null
+      ],
+      [
+        "storage_key",
+        "VARCHAR(191)",
+        "Berkas template privat",
+        false,
+        null
+      ],
+      [
+        "sha256",
+        "CHAR(64)",
+        "Hash template",
+        false,
+        null
+      ],
+      [
+        "display_config",
+        "JSON",
+        "Konfigurasi termasuk show_target",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Dapat dipilih",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "template_id"
+        ],
+        "report_templates",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "template_id",
+        "version_no"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "documents": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Dokumen utama unik per konteks dan jenis; baseline pertama usulan dan final aktif.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks",
+        false,
+        null
+      ],
+      [
+        "document_type",
+        "ENUM('PROPOSAL','LPJ')",
+        "Jenis dokumen",
+        false,
+        null
+      ],
+      [
+        "baseline_version_id",
+        "BIGINT UNSIGNED",
+        "Versi usulan pertama disahkan; immutable",
+        true,
+        null
+      ],
+      [
+        "active_version_id",
+        "BIGINT UNSIGNED",
+        "Versi APPROVED aktif",
+        true,
+        null
+      ],
+      [
+        "lock_version",
+        "INT UNSIGNED",
+        "Optimistic version",
+        false,
+        "0"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "id",
+          "baseline_version_id"
+        ],
+        "document_versions",
+        [
+          "document_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "id",
+          "active_version_id"
+        ],
+        "document_versions",
+        [
+          "document_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_period_id",
+        "document_type"
+      ],
+      [
+        "unit_period_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`document_type`='PROPOSAL' OR `baseline_version_id` IS NULL"
+    ],
+    "gen": []
+  },
+  "document_versions": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Versi usulan/LPJ dan narasi; satu draft/review aktif dan satu APPROVED per dokumen.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "document_id",
+        "BIGINT UNSIGNED",
+        "Dokumen utama",
+        false,
+        null
+      ],
+      [
+        "parent_version_id",
+        "BIGINT UNSIGNED",
+        "Versi asal",
+        true,
+        null
+      ],
+      [
+        "template_version_id",
+        "BIGINT UNSIGNED",
+        "Versi template",
+        true,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Nomor versi",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('DRAFT','SUBMITTED','IN_REVIEW','REVISION_REQUIRED','APPROVED','REJECTED','SUPERSEDED')",
+        "Status bisnis",
+        false,
+        "'DRAFT'"
+      ],
+      [
+        "version_kind",
+        "ENUM('INITIAL','REVISION','ADDENDUM')",
+        "Jenis perubahan",
+        false,
+        null
+      ],
+      [
+        "reason",
+        "TEXT",
+        "Alasan perubahan",
+        true,
+        null
+      ],
+      [
+        "narrative_json",
+        "JSON",
+        "Narasi bagian dokumen",
+        false,
+        null
+      ],
+      [
+        "cutoff_at",
+        "DATETIME(6)",
+        "Batas data UTC",
+        true,
+        null
+      ],
+      [
+        "created_by",
+        "BIGINT UNSIGNED",
+        "Penyusun",
+        false,
+        null
+      ],
+      [
+        "submitted_by",
+        "BIGINT UNSIGNED",
+        "Pengaju",
+        true,
+        null
+      ],
+      [
+        "submitted_at",
+        "DATETIME(6)",
+        "Waktu pengajuan",
+        true,
+        null
+      ],
+      [
+        "approved_at",
+        "DATETIME(6)",
+        "Waktu disahkan",
+        true,
+        null
+      ],
+      [
+        "lock_version",
+        "INT UNSIGNED",
+        "Optimistic version",
+        false,
+        "0"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "document_id"
+        ],
+        "documents",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "document_id",
+          "parent_version_id"
+        ],
+        "document_versions",
+        [
+          "document_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "template_version_id"
+        ],
+        "report_template_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "created_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "submitted_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "document_id",
+        "version_no"
+      ],
+      [
+        "document_id",
+        "id"
+      ],
+      [
+        "document_id",
+        "working_slot"
+      ],
+      [
+        "document_id",
+        "approved_slot"
+      ]
+    ],
+    "idx": [
+      [
+        "status",
+        "submitted_at"
+      ]
+    ],
+    "checks": [
+      "`version_no` > 0"
+    ],
+    "gen": [
+      [
+        "working_slot",
+        "TINYINT UNSIGNED",
+        "CASE WHEN `status` IN ('DRAFT','SUBMITTED','IN_REVIEW') THEN 1 ELSE NULL END",
+        "Satu versi kerja aktif"
+      ],
+      [
+        "approved_slot",
+        "TINYINT UNSIGNED",
+        "CASE WHEN `status`='APPROVED' THEN 1 ELSE NULL END",
+        "Satu versi final aktif"
+      ]
+    ]
+  },
+  "work_programs": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "ID kegiatan stabil lintas revisi; pemilik tunggal, dokumen usulan tunggal.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks pemilik",
+        false,
+        null
+      ],
+      [
+        "proposal_document_id",
+        "BIGINT UNSIGNED",
+        "Dokumen jenis PROPOSAL",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode kegiatan unik dalam konteks",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_period_id",
+          "proposal_document_id"
+        ],
+        "documents",
+        [
+          "unit_period_id",
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_period_id",
+        "code"
+      ],
+      [
+        "proposal_document_id",
+        "id"
+      ],
+      [
+        "unit_period_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "work_program_versions": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Isi kegiatan pada suatu versi usulan; baseline tidak berubah ketika addendum disahkan.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "proposal_document_id",
+        "BIGINT UNSIGNED",
+        "Usulan utama",
+        false,
+        null
+      ],
+      [
+        "document_version_id",
+        "BIGINT UNSIGNED",
+        "Versi usulan",
+        false,
+        null
+      ],
+      [
+        "work_program_id",
+        "BIGINT UNSIGNED",
+        "ID kegiatan stabil",
+        false,
+        null
+      ],
+      [
+        "category_id",
+        "BIGINT UNSIGNED",
+        "Kategori versi",
+        false,
+        null
+      ],
+      [
+        "title",
+        "VARCHAR(191)",
+        "Nama kegiatan",
+        false,
+        null
+      ],
+      [
+        "background",
+        "TEXT",
+        "Latar belakang",
+        true,
+        null
+      ],
+      [
+        "objective",
+        "TEXT",
+        "Tujuan",
+        false,
+        null
+      ],
+      [
+        "priority",
+        "ENUM('LOW','MEDIUM','HIGH')",
+        "Prioritas",
+        false,
+        null
+      ],
+      [
+        "planned_output",
+        "TEXT",
+        "Luaran",
+        false,
+        null
+      ],
+      [
+        "support_needed",
+        "TEXT",
+        "Dukungan sumber daya, bukan transaksi",
+        true,
+        null
+      ],
+      [
+        "disposition",
+        "ENUM('INCLUDED','REMOVED')",
+        "Keanggotaan rencana",
+        false,
+        "'INCLUDED'"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "proposal_document_id",
+          "document_version_id"
+        ],
+        "document_versions",
+        [
+          "document_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "proposal_document_id",
+          "work_program_id"
+        ],
+        "work_programs",
+        [
+          "proposal_document_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "category_id"
+        ],
+        "program_categories",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "document_version_id",
+        "work_program_id"
+      ],
+      [
+        "work_program_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "program_schedules": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Jadwal kegiatan satu atau beberapa rentang per versi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "program_version_id",
+        "BIGINT UNSIGNED",
+        "Versi kegiatan",
+        false,
+        null
+      ],
+      [
+        "start_date",
+        "DATE",
+        "Mulai",
+        false,
+        null
+      ],
+      [
+        "end_date",
+        "DATE",
+        "Selesai",
+        false,
+        null
+      ],
+      [
+        "description",
+        "VARCHAR(191)",
+        "Keterangan",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "program_version_id"
+        ],
+        "work_program_versions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [],
+    "checks": [
+      "`end_date` >= `start_date`"
+    ],
+    "gen": []
+  },
+  "program_targets": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Target dan indikator keberhasilan kegiatan pada versi usulan.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "program_version_id",
+        "BIGINT UNSIGNED",
+        "Versi kegiatan",
+        false,
+        null
+      ],
+      [
+        "label",
+        "VARCHAR(191)",
+        "Indikator/target",
+        false,
+        null
+      ],
+      [
+        "target_value",
+        "DECIMAL(18,4)",
+        "Target numerik",
+        true,
+        null
+      ],
+      [
+        "unit",
+        "VARCHAR(191)",
+        "Satuan",
+        true,
+        null
+      ],
+      [
+        "target_text",
+        "TEXT",
+        "Target kualitatif",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "program_version_id"
+        ],
+        "work_program_versions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [],
+    "checks": [
+      "`target_value` IS NOT NULL OR `target_text` IS NOT NULL"
+    ],
+    "gen": []
+  },
+  "program_participants": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Unit peserta per versi kegiatan; rencana lama tetap utuh.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "program_version_id",
+        "BIGINT UNSIGNED",
+        "Versi kegiatan",
+        false,
+        null
+      ],
+      [
+        "participant_unit_period_id",
+        "BIGINT UNSIGNED",
+        "Unit peserta pada semester sama",
+        false,
+        null
+      ],
+      [
+        "planned_contribution",
+        "TEXT",
+        "Peran kontribusi",
+        false,
+        null
+      ],
+      [
+        "can_input_contribution",
+        "BOOLEAN",
+        "Boleh input kontribusi",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "program_version_id"
+        ],
+        "work_program_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "participant_unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "program_version_id",
+        "participant_unit_period_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "program_pic_assignments": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "PIC per versi kegiatan dan ruang kontribusi; akses realisasi mengikuti rencana aktif/otorisasi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "program_version_id",
+        "BIGINT UNSIGNED",
+        "Versi kegiatan",
+        false,
+        null
+      ],
+      [
+        "user_id",
+        "BIGINT UNSIGNED",
+        "PIC",
+        false,
+        null
+      ],
+      [
+        "participant_unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks PIC peserta; NULL untuk pemilik",
+        true,
+        null
+      ],
+      [
+        "responsibility",
+        "VARCHAR(191)",
+        "Tanggung jawab",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "program_version_id"
+        ],
+        "work_program_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "user_id"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "program_version_id",
+          "participant_unit_period_id"
+        ],
+        "program_participants",
+        [
+          "program_version_id",
+          "participant_unit_period_id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "program_version_id",
+        "user_id",
+        "pic_scope_key"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": [
+      [
+        "pic_scope_key",
+        "BIGINT UNSIGNED",
+        "COALESCE(`participant_unit_period_id`, 0)",
+        "NULL pemilik dinormalisasi 0 untuk unique"
+      ]
+    ]
+  },
+  "program_standard_links": {
+    "group": "03 Perencanaan dan dokumen",
+    "desc": "Pemetaan sasaran strategis/mutu/akreditasi per versi kegiatan.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "program_version_id",
+        "BIGINT UNSIGNED",
+        "Versi kegiatan",
+        false,
+        null
+      ],
+      [
+        "standard_id",
+        "BIGINT UNSIGNED",
+        "Standar",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "program_version_id"
+        ],
+        "work_program_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "standard_id"
+        ],
+        "strategic_standards",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "program_version_id",
+        "standard_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "program_realizations": {
+    "group": "04 Realisasi dan bukti",
+    "desc": "Log realisasi append-only per kegiatan, kondisi terbaru berdasarkan sequence_no.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "work_program_id",
+        "BIGINT UNSIGNED",
+        "Kegiatan",
+        false,
+        null
+      ],
+      [
+        "program_version_id",
+        "BIGINT UNSIGNED",
+        "Versi rencana yang digunakan",
+        false,
+        null
+      ],
+      [
+        "sequence_no",
+        "INT UNSIGNED",
+        "Nomor catatan",
+        false,
+        null
+      ],
+      [
+        "actual_date",
+        "DATE",
+        "Tanggal aktivitas",
+        true,
+        null
+      ],
+      [
+        "status",
+        "ENUM('NOT_STARTED','IN_PROGRESS','COMPLETED','POSTPONED','CANCELLED')",
+        "Status pelaksanaan",
+        false,
+        null
+      ],
+      [
+        "progress",
+        "DECIMAL(5,2)",
+        "Progress 0-100",
+        false,
+        null
+      ],
+      [
+        "result",
+        "TEXT",
+        "Hasil",
+        true,
+        null
+      ],
+      [
+        "output",
+        "TEXT",
+        "Luaran",
+        true,
+        null
+      ],
+      [
+        "obstacle",
+        "TEXT",
+        "Kendala",
+        true,
+        null
+      ],
+      [
+        "follow_up",
+        "TEXT",
+        "Catatan tindak lanjut",
+        true,
+        null
+      ],
+      [
+        "reason",
+        "TEXT",
+        "Alasan perubahan/koreksi/penundaan",
+        true,
+        null
+      ],
+      [
+        "created_by",
+        "BIGINT UNSIGNED",
+        "Penginput",
+        false,
+        null
+      ],
+      [
+        "official",
+        "BOOLEAN",
+        "Resmi setelah otorisasi yang sah",
+        false,
+        "FALSE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "work_program_id",
+          "program_version_id"
+        ],
+        "work_program_versions",
+        [
+          "work_program_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "created_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "work_program_id",
+        "sequence_no"
+      ]
+    ],
+    "idx": [
+      [
+        "work_program_id",
+        "official",
+        "sequence_no"
+      ]
+    ],
+    "checks": [
+      "`progress` BETWEEN 0 AND 100",
+      "`status` <> 'NOT_STARTED' OR `progress`=0",
+      "`status` <> 'COMPLETED' OR (`progress`=100 AND `result` IS NOT NULL AND `output` IS NOT NULL)",
+      "`status` NOT IN ('POSTPONED','CANCELLED') OR `reason` IS NOT NULL"
+    ],
+    "gen": []
+  },
+  "program_contributions": {
+    "group": "04 Realisasi dan bukti",
+    "desc": "Catatan kontribusi unit peserta, bukan kegiatan utama baru.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "work_program_id",
+        "BIGINT UNSIGNED",
+        "Kegiatan induk",
+        false,
+        null
+      ],
+      [
+        "program_version_id",
+        "BIGINT UNSIGNED",
+        "Versi rencana",
+        false,
+        null
+      ],
+      [
+        "participant_unit_period_id",
+        "BIGINT UNSIGNED",
+        "Unit peserta",
+        false,
+        null
+      ],
+      [
+        "sequence_no",
+        "INT UNSIGNED",
+        "Riwayat kontribusi",
+        false,
+        null
+      ],
+      [
+        "contribution",
+        "TEXT",
+        "Uraian aktual",
+        false,
+        null
+      ],
+      [
+        "participant_count",
+        "INT UNSIGNED",
+        "Jumlah peserta jika diketahui",
+        true,
+        null
+      ],
+      [
+        "participant_keys",
+        "JSON",
+        "Kunci stabil dedup jika tersedia",
+        true,
+        null
+      ],
+      [
+        "created_by",
+        "BIGINT UNSIGNED",
+        "Penginput",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "work_program_id",
+          "program_version_id"
+        ],
+        "work_program_versions",
+        [
+          "work_program_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "program_version_id",
+          "participant_unit_period_id"
+        ],
+        "program_participants",
+        [
+          "program_version_id",
+          "participant_unit_period_id"
+        ]
+      ],
+      [
+        [
+          "created_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "work_program_id",
+        "participant_unit_period_id",
+        "sequence_no"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "evidences": {
+    "group": "04 Realisasi dan bukti",
+    "desc": "ID bukti stabil, pemilik unit periode, kode indeks.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks pemilik",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode bukti",
+        false,
+        null
+      ],
+      [
+        "title",
+        "VARCHAR(191)",
+        "Judul",
+        false,
+        null
+      ],
+      [
+        "created_by",
+        "BIGINT UNSIGNED",
+        "Pengunggah",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "created_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_period_id",
+        "code"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "evidence_versions": {
+    "group": "04 Realisasi dan bukti",
+    "desc": "Versi berkas/tautan bukti; file immutable, status scan terpisah.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "evidence_id",
+        "BIGINT UNSIGNED",
+        "Bukti",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi",
+        false,
+        null
+      ],
+      [
+        "kind",
+        "ENUM('FILE','LINK')",
+        "Tipe bukti",
+        false,
+        null
+      ],
+      [
+        "storage_key",
+        "VARCHAR(191)",
+        "Objek berkas privat",
+        true,
+        null
+      ],
+      [
+        "external_url",
+        "TEXT",
+        "Tautan eksternal",
+        true,
+        null
+      ],
+      [
+        "sha256",
+        "CHAR(64)",
+        "Hash byte file",
+        true,
+        null
+      ],
+      [
+        "mime_type",
+        "VARCHAR(191)",
+        "MIME terdeteksi",
+        true,
+        null
+      ],
+      [
+        "size_bytes",
+        "BIGINT UNSIGNED",
+        "Ukuran file",
+        true,
+        null
+      ],
+      [
+        "evidence_date",
+        "DATE",
+        "Tanggal bukti",
+        true,
+        null
+      ],
+      [
+        "source",
+        "VARCHAR(191)",
+        "Sumber bukti",
+        false,
+        null
+      ],
+      [
+        "scan_status",
+        "ENUM('PENDING','CLEAN','QUARANTINED','FAILED','NOT_APPLICABLE')",
+        "Status teknis",
+        false,
+        null
+      ],
+      [
+        "verification_status",
+        "ENUM('UNVERIFIED','VERIFIED','NEEDS_CORRECTION')",
+        "Status bisnis",
+        false,
+        "'UNVERIFIED'"
+      ],
+      [
+        "uploaded_by",
+        "BIGINT UNSIGNED",
+        "Pengunggah",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "evidence_id"
+        ],
+        "evidences",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "uploaded_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "evidence_id",
+        "version_no"
+      ],
+      [
+        "storage_key"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "(`kind`='FILE' AND `storage_key` IS NOT NULL AND `sha256` IS NOT NULL AND `external_url` IS NULL) OR (`kind`='LINK' AND `external_url` IS NOT NULL AND `storage_key` IS NULL)"
+    ],
+    "gen": []
+  },
+  "evidence_reviews": {
+    "group": "04 Realisasi dan bukti",
+    "desc": "Riwayat verifikasi/revokasi bukti.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "evidence_version_id",
+        "BIGINT UNSIGNED",
+        "Versi bukti",
+        false,
+        null
+      ],
+      [
+        "actor_assignment_id",
+        "BIGINT UNSIGNED",
+        "Mandat reviewer",
+        false,
+        null
+      ],
+      [
+        "decision",
+        "ENUM('VERIFIED','NEEDS_CORRECTION','REVOKED')",
+        "Keputusan",
+        false,
+        null
+      ],
+      [
+        "note",
+        "TEXT",
+        "Catatan/alasan",
+        true,
+        null
+      ],
+      [
+        "decided_at",
+        "DATETIME(6)",
+        "Waktu keputusan",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "evidence_version_id"
+        ],
+        "evidence_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "actor_assignment_id"
+        ],
+        "user_role_assignments",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "realization_evidence_links": {
+    "group": "04 Realisasi dan bukti",
+    "desc": "Bukti persis untuk catatan realisasi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "realization_id",
+        "BIGINT UNSIGNED",
+        "Realisasi",
+        false,
+        null
+      ],
+      [
+        "evidence_version_id",
+        "BIGINT UNSIGNED",
+        "Versi bukti",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "realization_id"
+        ],
+        "program_realizations",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "evidence_version_id"
+        ],
+        "evidence_versions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "realization_id",
+        "evidence_version_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "contribution_evidence_links": {
+    "group": "04 Realisasi dan bukti",
+    "desc": "Bukti untuk kontribusi peserta.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "contribution_id",
+        "BIGINT UNSIGNED",
+        "Kontribusi",
+        false,
+        null
+      ],
+      [
+        "evidence_version_id",
+        "BIGINT UNSIGNED",
+        "Versi bukti",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "contribution_id"
+        ],
+        "program_contributions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "evidence_version_id"
+        ],
+        "evidence_versions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "contribution_id",
+        "evidence_version_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "performance_indicators": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Identitas stabil katalog indikator pada unit sumber.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit sumber",
+        false,
+        null
+      ],
+      [
+        "code",
+        "VARCHAR(191)",
+        "Kode",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "code"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "indicator_versions": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Definisi KPI immutable setelah digunakan; versi dan metode agregasi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "indicator_id",
+        "BIGINT UNSIGNED",
+        "Indikator",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi",
+        false,
+        null
+      ],
+      [
+        "name",
+        "VARCHAR(191)",
+        "Nama KPI",
+        false,
+        null
+      ],
+      [
+        "definition",
+        "TEXT",
+        "Definisi operasional",
+        false,
+        null
+      ],
+      [
+        "unit",
+        "VARCHAR(191)",
+        "Satuan",
+        false,
+        null
+      ],
+      [
+        "measurement_type",
+        "ENUM('NUMBER','RATIO','QUALITATIVE')",
+        "Tipe ukur",
+        false,
+        null
+      ],
+      [
+        "direction",
+        "ENUM('MINIMUM','MAXIMUM','QUALITATIVE','NONE')",
+        "Arah target",
+        false,
+        null
+      ],
+      [
+        "aggregation",
+        "ENUM('SUM','DISTINCT_COUNT','RATIO','WEIGHTED_MEAN','MANUAL','NONE')",
+        "Metode agregasi",
+        false,
+        null
+      ],
+      [
+        "method_config",
+        "JSON",
+        "Rumus terdaftar, populasi, bobot, rubrik, pembulatan",
+        false,
+        null
+      ],
+      [
+        "source",
+        "VARCHAR(191)",
+        "Sumber",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "indicator_id"
+        ],
+        "performance_indicators",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "indicator_id",
+        "version_no"
+      ],
+      [
+        "indicator_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "indicator_assignments": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Penetapan KPI satu kali per unit/periode/indikator.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks",
+        false,
+        null
+      ],
+      [
+        "indicator_id",
+        "BIGINT UNSIGNED",
+        "Indikator",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif dalam katalog konteks",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "indicator_id"
+        ],
+        "performance_indicators",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_period_id",
+        "indicator_id"
+      ],
+      [
+        "indicator_id",
+        "id"
+      ],
+      [
+        "unit_period_id",
+        "id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "indicator_target_versions": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Versi target/rubrik dan definisi untuk penetapan KPI.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "indicator_id",
+        "BIGINT UNSIGNED",
+        "Indikator",
+        false,
+        null
+      ],
+      [
+        "indicator_assignment_id",
+        "BIGINT UNSIGNED",
+        "Penetapan",
+        false,
+        null
+      ],
+      [
+        "indicator_version_id",
+        "BIGINT UNSIGNED",
+        "Definisi",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi target",
+        false,
+        null
+      ],
+      [
+        "target_value",
+        "DECIMAL(18,4)",
+        "Target numerik; NULL berbeda dari nol",
+        true,
+        null
+      ],
+      [
+        "rubric",
+        "JSON",
+        "Rubrik kualitatif",
+        true,
+        null
+      ],
+      [
+        "status",
+        "ENUM('DRAFT','APPROVED','SUPERSEDED')",
+        "Status",
+        false,
+        null
+      ],
+      [
+        "reason",
+        "TEXT",
+        "Alasan versi",
+        true,
+        null
+      ],
+      [
+        "approved_by",
+        "BIGINT UNSIGNED",
+        "Pejabat",
+        true,
+        null
+      ],
+      [
+        "approved_at",
+        "DATETIME(6)",
+        "Waktu pengesahan",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "indicator_id",
+          "indicator_assignment_id"
+        ],
+        "indicator_assignments",
+        [
+          "indicator_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "indicator_id",
+          "indicator_version_id"
+        ],
+        "indicator_versions",
+        [
+          "indicator_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "approved_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "indicator_assignment_id",
+        "version_no"
+      ],
+      [
+        "indicator_assignment_id",
+        "id"
+      ],
+      [
+        "indicator_assignment_id",
+        "approved_slot"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": [
+      [
+        "approved_slot",
+        "TINYINT UNSIGNED",
+        "CASE WHEN `status`='APPROVED' THEN 1 ELSE NULL END",
+        "Satu target aktif"
+      ]
+    ]
+  },
+  "performance_results": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Versi hasil KPI; data kosong, nol, status evaluasi dan verifikasi dibedakan.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "indicator_assignment_id",
+        "BIGINT UNSIGNED",
+        "Penetapan",
+        false,
+        null
+      ],
+      [
+        "target_version_id",
+        "BIGINT UNSIGNED",
+        "Versi target (boleh tanpa target numerik)",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi hasil",
+        false,
+        null
+      ],
+      [
+        "actual_value",
+        "DECIMAL(18,4)",
+        "Aktual numerik",
+        true,
+        null
+      ],
+      [
+        "numerator",
+        "DECIMAL(18,4)",
+        "Pembilang",
+        true,
+        null
+      ],
+      [
+        "denominator",
+        "DECIMAL(18,4)",
+        "Penyebut",
+        true,
+        null
+      ],
+      [
+        "weight",
+        "DECIMAL(18,4)",
+        "Bobot jika relevan",
+        true,
+        null
+      ],
+      [
+        "actual_text",
+        "TEXT",
+        "Aktual kualitatif",
+        true,
+        null
+      ],
+      [
+        "achievement_percent",
+        "DECIMAL(18,4)",
+        "Hasil persentase sesuai metode",
+        true,
+        null
+      ],
+      [
+        "evaluation_status",
+        "ENUM('MET','NOT_MET','NOT_EVALUABLE')",
+        "Status evaluasi",
+        false,
+        null
+      ],
+      [
+        "verification_status",
+        "ENUM('UNMEASURED','UNVERIFIED','NEEDS_CORRECTION','VERIFIED')",
+        "Status verifikasi",
+        false,
+        null
+      ],
+      [
+        "source",
+        "VARCHAR(191)",
+        "Sumber",
+        true,
+        null
+      ],
+      [
+        "reason_code",
+        "VARCHAR(191)",
+        "Kode alasan N/A/koreksi",
+        true,
+        null
+      ],
+      [
+        "notes",
+        "TEXT",
+        "Catatan",
+        true,
+        null
+      ],
+      [
+        "recorded_by",
+        "BIGINT UNSIGNED",
+        "Penginput",
+        false,
+        null
+      ],
+      [
+        "observed_at",
+        "DATETIME(6)",
+        "Cut-off aktual",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "indicator_assignment_id",
+          "target_version_id"
+        ],
+        "indicator_target_versions",
+        [
+          "indicator_assignment_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "recorded_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "indicator_assignment_id",
+        "version_no"
+      ]
+    ],
+    "idx": [
+      [
+        "indicator_assignment_id",
+        "verification_status",
+        "version_no"
+      ]
+    ],
+    "checks": [
+      "`denominator` IS NULL OR `denominator` >= 0",
+      "`weight` IS NULL OR `weight` >= 0"
+    ],
+    "gen": []
+  },
+  "performance_observations": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Butir data untuk dedup/rasio; kunci stabil dan definisi populasi harus disepakati.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "performance_result_id",
+        "BIGINT UNSIGNED",
+        "Versi hasil",
+        false,
+        null
+      ],
+      [
+        "observation_key",
+        "VARCHAR(191)",
+        "Kunci dedup nonpublik",
+        false,
+        null
+      ],
+      [
+        "numerator",
+        "DECIMAL(18,4)",
+        "Kontribusi pembilang",
+        true,
+        null
+      ],
+      [
+        "denominator",
+        "DECIMAL(18,4)",
+        "Kontribusi penyebut",
+        true,
+        null
+      ],
+      [
+        "value",
+        "DECIMAL(18,4)",
+        "Kontribusi nilai",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "performance_result_id"
+        ],
+        "performance_results",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "performance_result_id",
+        "observation_key"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "performance_reviews": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Riwayat verifikasi/koreksi hasil KPI.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "performance_result_id",
+        "BIGINT UNSIGNED",
+        "Versi hasil",
+        false,
+        null
+      ],
+      [
+        "actor_assignment_id",
+        "BIGINT UNSIGNED",
+        "Mandat reviewer",
+        false,
+        null
+      ],
+      [
+        "decision",
+        "ENUM('VERIFIED','NEEDS_CORRECTION','REVOKED')",
+        "Keputusan",
+        false,
+        null
+      ],
+      [
+        "notes",
+        "TEXT",
+        "Catatan",
+        true,
+        null
+      ],
+      [
+        "decided_at",
+        "DATETIME(6)",
+        "Waktu keputusan",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "performance_result_id"
+        ],
+        "performance_results",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "actor_assignment_id"
+        ],
+        "user_role_assignments",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "performance_evidence_links": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Bukti versi hasil KPI.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "performance_result_id",
+        "BIGINT UNSIGNED",
+        "Hasil",
+        false,
+        null
+      ],
+      [
+        "evidence_version_id",
+        "BIGINT UNSIGNED",
+        "Versi bukti",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "performance_result_id"
+        ],
+        "performance_results",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "evidence_version_id"
+        ],
+        "evidence_versions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "performance_result_id",
+        "evidence_version_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "indicator_standard_links": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Pemetaan definisi indikator ke standar mutu/akreditasi.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "indicator_version_id",
+        "BIGINT UNSIGNED",
+        "Versi indikator",
+        false,
+        null
+      ],
+      [
+        "standard_id",
+        "BIGINT UNSIGNED",
+        "Standar",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "indicator_version_id"
+        ],
+        "indicator_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "standard_id"
+        ],
+        "strategic_standards",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "indicator_version_id",
+        "standard_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "evidence_standard_links": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Pemetaan versi bukti ke standar.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "evidence_version_id",
+        "BIGINT UNSIGNED",
+        "Versi bukti",
+        false,
+        null
+      ],
+      [
+        "standard_id",
+        "BIGINT UNSIGNED",
+        "Standar",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "evidence_version_id"
+        ],
+        "evidence_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "standard_id"
+        ],
+        "strategic_standards",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "evidence_version_id",
+        "standard_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "evaluations": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Temuan evaluasi pada unit/periode; referensi kegiatan/hasil opsional untuk temuan umum.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks",
+        false,
+        null
+      ],
+      [
+        "work_program_id",
+        "BIGINT UNSIGNED",
+        "Kegiatan terkait",
+        true,
+        null
+      ],
+      [
+        "performance_result_id",
+        "BIGINT UNSIGNED",
+        "Hasil KPI terkait",
+        true,
+        null
+      ],
+      [
+        "achievement",
+        "TEXT",
+        "Capaian",
+        true,
+        null
+      ],
+      [
+        "gap",
+        "TEXT",
+        "Kesenjangan",
+        false,
+        null
+      ],
+      [
+        "root_cause",
+        "TEXT",
+        "Akar penyebab",
+        true,
+        null
+      ],
+      [
+        "recommendation",
+        "TEXT",
+        "Rekomendasi",
+        false,
+        null
+      ],
+      [
+        "priority",
+        "ENUM('LOW','MEDIUM','HIGH')",
+        "Prioritas",
+        false,
+        null
+      ],
+      [
+        "created_by",
+        "BIGINT UNSIGNED",
+        "Penyusun",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "work_program_id"
+        ],
+        "work_programs",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "performance_result_id"
+        ],
+        "performance_results",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "created_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "follow_up_actions": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "ID RTL tetap; periode asal melalui evaluasi, status/tenggat dari riwayat.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "evaluation_id",
+        "BIGINT UNSIGNED",
+        "Temuan asal",
+        false,
+        null
+      ],
+      [
+        "action",
+        "TEXT",
+        "Rencana tindak lanjut",
+        false,
+        null
+      ],
+      [
+        "expected_output",
+        "TEXT",
+        "Luaran diharapkan",
+        false,
+        null
+      ],
+      [
+        "created_by",
+        "BIGINT UNSIGNED",
+        "Pembuat",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "evaluation_id"
+        ],
+        "evaluations",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "created_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "follow_up_records": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Riwayat pelaksanaan/carry-over RTL, satu ID RTL lintas periode.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "follow_up_id",
+        "BIGINT UNSIGNED",
+        "RTL",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks penugasan pada periode",
+        false,
+        null
+      ],
+      [
+        "sequence_no",
+        "INT UNSIGNED",
+        "Urutan riwayat",
+        false,
+        null
+      ],
+      [
+        "pic_user_id",
+        "BIGINT UNSIGNED",
+        "PIC",
+        false,
+        null
+      ],
+      [
+        "due_at",
+        "DATETIME(6)",
+        "Tenggat UTC",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('OPEN','IN_PROGRESS','COMPLETED','CANCELLED')",
+        "Status",
+        false,
+        null
+      ],
+      [
+        "result",
+        "TEXT",
+        "Hasil/catatan",
+        true,
+        null
+      ],
+      [
+        "reason",
+        "TEXT",
+        "Alasan carry-over/koreksi",
+        true,
+        null
+      ],
+      [
+        "created_by",
+        "BIGINT UNSIGNED",
+        "Penginput",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "follow_up_id"
+        ],
+        "follow_up_actions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "pic_user_id"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "created_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "follow_up_id",
+        "sequence_no"
+      ]
+    ],
+    "idx": [
+      [
+        "unit_period_id",
+        "status",
+        "due_at"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  },
+  "follow_up_evidence_links": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Bukti catatan RTL.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "follow_up_record_id",
+        "BIGINT UNSIGNED",
+        "Catatan RTL",
+        false,
+        null
+      ],
+      [
+        "evidence_version_id",
+        "BIGINT UNSIGNED",
+        "Versi bukti",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "follow_up_record_id"
+        ],
+        "follow_up_records",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "evidence_version_id"
+        ],
+        "evidence_versions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "follow_up_record_id",
+        "evidence_version_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "program_follow_up_links": {
+    "group": "05 Kinerja, evaluasi dan RTL",
+    "desc": "Pemetaan program versi baru dengan RTL asal.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "program_version_id",
+        "BIGINT UNSIGNED",
+        "Versi kegiatan",
+        false,
+        null
+      ],
+      [
+        "follow_up_id",
+        "BIGINT UNSIGNED",
+        "RTL",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "program_version_id"
+        ],
+        "work_program_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "follow_up_id"
+        ],
+        "follow_up_actions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "program_version_id",
+        "follow_up_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "workflow_definitions": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Versi konfigurasi workflow per unit/jenis dokumen; finalisasi fakultas butuh mandat eksplisit.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit sumber",
+        false,
+        null
+      ],
+      [
+        "document_type",
+        "ENUM('PROPOSAL','LPJ')",
+        "Jenis",
+        false,
+        null
+      ],
+      [
+        "version_no",
+        "INT UNSIGNED",
+        "Versi",
+        false,
+        null
+      ],
+      [
+        "active",
+        "BOOLEAN",
+        "Aktif",
+        false,
+        "FALSE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "unit_id",
+        "document_type",
+        "version_no"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "workflow_steps": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Langkah konfigurasi workflow: peran, cakupan, dan pemisahan tugas.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "workflow_definition_id",
+        "BIGINT UNSIGNED",
+        "Definisi",
+        false,
+        null
+      ],
+      [
+        "step_no",
+        "INT UNSIGNED",
+        "Urutan",
+        false,
+        null
+      ],
+      [
+        "role_id",
+        "BIGINT UNSIGNED",
+        "Peran approver/reviewer",
+        false,
+        null
+      ],
+      [
+        "unit_relation",
+        "ENUM('SELF','PARENT','UNIVERSITY','EXPLICIT')",
+        "Lokasi mandat",
+        false,
+        null
+      ],
+      [
+        "explicit_unit_id",
+        "BIGINT UNSIGNED",
+        "Unit jika EXPLICIT",
+        true,
+        null
+      ],
+      [
+        "separate_requester",
+        "BOOLEAN",
+        "Larang self approval",
+        false,
+        "TRUE"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "workflow_definition_id"
+        ],
+        "workflow_definitions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "role_id"
+        ],
+        "roles",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "explicit_unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "workflow_definition_id",
+        "step_no"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`step_no` > 0",
+      "`unit_relation` <> 'EXPLICIT' OR `explicit_unit_id` IS NOT NULL"
+    ],
+    "gen": []
+  },
+  "document_review_steps": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Snapshot tahapan review setelah pengajuan; urutan dan mandat tetap, otorisasi aktual dicek ulang.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "document_version_id",
+        "BIGINT UNSIGNED",
+        "Versi pengajuan",
+        false,
+        null
+      ],
+      [
+        "workflow_step_id",
+        "BIGINT UNSIGNED",
+        "Asal konfigurasi",
+        false,
+        null
+      ],
+      [
+        "step_no",
+        "INT UNSIGNED",
+        "Urutan",
+        false,
+        null
+      ],
+      [
+        "role_id",
+        "BIGINT UNSIGNED",
+        "Peran efektif",
+        false,
+        null
+      ],
+      [
+        "reviewer_unit_id",
+        "BIGINT UNSIGNED",
+        "Unit reviewer efektif",
+        false,
+        null
+      ],
+      [
+        "separate_requester",
+        "BOOLEAN",
+        "Pemisahan tugas",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('PENDING','ACTIVE','PASSED','STOPPED')",
+        "Status tahap",
+        false,
+        "'PENDING'"
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "document_version_id"
+        ],
+        "document_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "workflow_step_id"
+        ],
+        "workflow_steps",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "role_id"
+        ],
+        "roles",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "reviewer_unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "document_version_id",
+        "step_no"
+      ],
+      [
+        "document_version_id",
+        "id"
+      ],
+      [
+        "document_version_id",
+        "active_slot"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": [
+      [
+        "active_slot",
+        "TINYINT UNSIGNED",
+        "CASE WHEN `status`='ACTIVE' THEN 1 ELSE NULL END",
+        "Satu tahap aktif per versi"
+      ]
+    ]
+  },
+  "document_events": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Riwayat pengajuan, keputusan tahap, finalisasi, perubahan versi; append-only.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "document_version_id",
+        "BIGINT UNSIGNED",
+        "Versi",
+        false,
+        null
+      ],
+      [
+        "review_step_id",
+        "BIGINT UNSIGNED",
+        "Tahap jika ada",
+        true,
+        null
+      ],
+      [
+        "actor_assignment_id",
+        "BIGINT UNSIGNED",
+        "Mandat aktor; NULL untuk sistem",
+        true,
+        null
+      ],
+      [
+        "event_type",
+        "VARCHAR(191)",
+        "Kode event workflow",
+        false,
+        null
+      ],
+      [
+        "from_status",
+        "VARCHAR(191)",
+        "Status asal",
+        true,
+        null
+      ],
+      [
+        "to_status",
+        "VARCHAR(191)",
+        "Status tujuan",
+        true,
+        null
+      ],
+      [
+        "note",
+        "TEXT",
+        "Alasan/catatan",
+        true,
+        null
+      ],
+      [
+        "idempotency_key",
+        "VARCHAR(191)",
+        "Kunci event unik",
+        false,
+        null
+      ],
+      [
+        "occurred_at",
+        "DATETIME(6)",
+        "Waktu UTC",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "document_version_id"
+        ],
+        "document_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "document_version_id",
+          "review_step_id"
+        ],
+        "document_review_steps",
+        [
+          "document_version_id",
+          "id"
+        ]
+      ],
+      [
+        [
+          "actor_assignment_id"
+        ],
+        "user_role_assignments",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "idempotency_key"
+      ]
+    ],
+    "idx": [
+      [
+        "document_version_id",
+        "occurred_at"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  },
+  "authorization_requests": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Otorisasi pengecualian, koreksi, addendum, pembukaan periode, revisi final. Target ditautkan eksplisit; jenis divalidasi service.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks",
+        false,
+        null
+      ],
+      [
+        "request_type",
+        "ENUM('REOPEN_PERIOD','REVISE_FINAL','ADDENDUM','CANCEL_PROGRAM','CORRECT_REALIZATION','EVIDENCE_EXCEPTION','KPI_CORRECTION','SOURCE_EXCEPTION','REPORT_EXCEPTION','TARGET_CHANGE')",
+        "Jenis",
+        false,
+        null
+      ],
+      [
+        "document_version_id",
+        "BIGINT UNSIGNED",
+        "Versi terkait",
+        true,
+        null
+      ],
+      [
+        "work_program_id",
+        "BIGINT UNSIGNED",
+        "Program terkait",
+        true,
+        null
+      ],
+      [
+        "performance_result_id",
+        "BIGINT UNSIGNED",
+        "KPI terkait",
+        true,
+        null
+      ],
+      [
+        "evidence_version_id",
+        "BIGINT UNSIGNED",
+        "Bukti terkait",
+        true,
+        null
+      ],
+      [
+        "indicator_assignment_id",
+        "BIGINT UNSIGNED",
+        "Penetapan target terkait",
+        true,
+        null
+      ],
+      [
+        "follow_up_id",
+        "BIGINT UNSIGNED",
+        "RTL terkait",
+        true,
+        null
+      ],
+      [
+        "source_unit_period_id",
+        "BIGINT UNSIGNED",
+        "Unit sumber pengecualian",
+        true,
+        null
+      ],
+      [
+        "requested_by",
+        "BIGINT UNSIGNED",
+        "Pengaju",
+        false,
+        null
+      ],
+      [
+        "reason",
+        "TEXT",
+        "Alasan",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('PENDING','APPROVED','REJECTED','CONSUMED')",
+        "Keputusan",
+        false,
+        null
+      ],
+      [
+        "decided_assignment_id",
+        "BIGINT UNSIGNED",
+        "Mandat pemutus",
+        true,
+        null
+      ],
+      [
+        "decision_note",
+        "TEXT",
+        "Catatan keputusan",
+        true,
+        null
+      ],
+      [
+        "decided_at",
+        "DATETIME(6)",
+        "Waktu keputusan",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "document_version_id"
+        ],
+        "document_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "work_program_id"
+        ],
+        "work_programs",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "performance_result_id"
+        ],
+        "performance_results",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "evidence_version_id"
+        ],
+        "evidence_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "indicator_assignment_id"
+        ],
+        "indicator_assignments",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "follow_up_id"
+        ],
+        "follow_up_actions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "source_unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "requested_by"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "decided_assignment_id"
+        ],
+        "user_role_assignments",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [
+      [
+        "unit_period_id",
+        "request_type",
+        "status"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  },
+  "document_snapshots": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Snapshot immutable per versi pengajuan; payload berisi data/narasi/definisi dan sumber yang digunakan.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "document_version_id",
+        "BIGINT UNSIGNED",
+        "Versi dokumen",
+        false,
+        null
+      ],
+      [
+        "baseline_version_id",
+        "BIGINT UNSIGNED",
+        "Baseline usulan awal terkait",
+        true,
+        null
+      ],
+      [
+        "plan_version_id",
+        "BIGINT UNSIGNED",
+        "Versi rencana aktif terkait",
+        true,
+        null
+      ],
+      [
+        "cutoff_at",
+        "DATETIME(6)",
+        "Batas waktu data",
+        false,
+        null
+      ],
+      [
+        "schema_version",
+        "INT UNSIGNED",
+        "Versi schema snapshot",
+        false,
+        "1"
+      ],
+      [
+        "payload",
+        "JSON",
+        "Isi snapshot canonical termasuk data, profil, angka, metode, pejabat",
+        false,
+        null
+      ],
+      [
+        "sha256",
+        "CHAR(64)",
+        "Hash payload canonical",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "document_version_id"
+        ],
+        "document_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "baseline_version_id"
+        ],
+        "document_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "plan_version_id"
+        ],
+        "document_versions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "document_version_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "snapshot_evidences": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Indeks bukti immutable pada snapshot, merujuk versi file persis.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "snapshot_id",
+        "BIGINT UNSIGNED",
+        "Snapshot",
+        false,
+        null
+      ],
+      [
+        "evidence_version_id",
+        "BIGINT UNSIGNED",
+        "Versi bukti",
+        false,
+        null
+      ],
+      [
+        "appendix_code",
+        "VARCHAR(191)",
+        "Kode lampiran",
+        false,
+        null
+      ],
+      [
+        "verification_at_snapshot",
+        "VARCHAR(191)",
+        "Status verifikasi saat snapshot",
+        false,
+        null
+      ],
+      [
+        "metadata_snapshot",
+        "JSON",
+        "Judul/sumber/hash saat snapshot",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "snapshot_id"
+        ],
+        "document_snapshots",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "evidence_version_id"
+        ],
+        "evidence_versions",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "snapshot_id",
+        "appendix_code"
+      ],
+      [
+        "snapshot_id",
+        "evidence_version_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [],
+    "gen": []
+  },
+  "report_sources": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Sumber LPJ fakultas pada versi tertentu; pengecualian wajib jika sumber belum final.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "report_version_id",
+        "BIGINT UNSIGNED",
+        "Versi LPJ fakultas",
+        false,
+        null
+      ],
+      [
+        "source_unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks prodi sumber",
+        false,
+        null
+      ],
+      [
+        "source_version_id",
+        "BIGINT UNSIGNED",
+        "Versi LPJ sumber atau draft sementara",
+        true,
+        null
+      ],
+      [
+        "authorization_request_id",
+        "BIGINT UNSIGNED",
+        "Pengecualian resmi jika diperlukan",
+        true,
+        null
+      ],
+      [
+        "source_status",
+        "ENUM('FINAL','EXCEPTION','MISSING')",
+        "Status sumber saat dipilih",
+        false,
+        null
+      ],
+      [
+        "source_payload",
+        "JSON",
+        "Salinan data sementara jika pengecualian",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "report_version_id"
+        ],
+        "document_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "source_unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "source_version_id"
+        ],
+        "document_versions",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "authorization_request_id"
+        ],
+        "authorization_requests",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "report_version_id",
+        "source_unit_period_id"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`source_status` <> 'FINAL' OR `source_version_id` IS NOT NULL",
+      "`source_status` <> 'EXCEPTION' OR `authorization_request_id` IS NOT NULL"
+    ],
+    "gen": []
+  },
+  "report_artifacts": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "File Word/PDF dari snapshot tertentu; status job terpisah dan final hanya setelah keduanya siap.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "snapshot_id",
+        "BIGINT UNSIGNED",
+        "Snapshot",
+        false,
+        null
+      ],
+      [
+        "format",
+        "ENUM('DOCX','PDF')",
+        "Format",
+        false,
+        null
+      ],
+      [
+        "purpose",
+        "ENUM('PREVIEW','FINAL')",
+        "Jenis artefak",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('PENDING','RUNNING','FAILED','READY')",
+        "Status teknis",
+        false,
+        null
+      ],
+      [
+        "storage_key",
+        "VARCHAR(191)",
+        "Objek privat, immutable ketika READY",
+        true,
+        null
+      ],
+      [
+        "sha256",
+        "CHAR(64)",
+        "Hash file",
+        true,
+        null
+      ],
+      [
+        "size_bytes",
+        "BIGINT UNSIGNED",
+        "Ukuran",
+        true,
+        null
+      ],
+      [
+        "attempts",
+        "INT UNSIGNED",
+        "Jumlah percobaan",
+        false,
+        "0"
+      ],
+      [
+        "last_error",
+        "TEXT",
+        "Kesalahan tersanitasi",
+        true,
+        null
+      ],
+      [
+        "ready_at",
+        "DATETIME(6)",
+        "Waktu siap",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "snapshot_id"
+        ],
+        "document_snapshots",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "snapshot_id",
+        "format",
+        "purpose"
+      ],
+      [
+        "storage_key"
+      ]
+    ],
+    "idx": [],
+    "checks": [
+      "`status` <> 'READY' OR (`storage_key` IS NOT NULL AND `sha256` IS NOT NULL AND `ready_at` IS NOT NULL)"
+    ],
+    "gen": []
+  },
+  "audit_logs": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Audit append-only; referensi objek generik untuk log, bukan FK operasional.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "actor_user_id",
+        "BIGINT UNSIGNED",
+        "Akun atau NULL sistem",
+        true,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks jika ada",
+        true,
+        null
+      ],
+      [
+        "unit_id",
+        "BIGINT UNSIGNED",
+        "Unit aksi",
+        true,
+        null
+      ],
+      [
+        "action",
+        "VARCHAR(191)",
+        "Kode aksi",
+        false,
+        null
+      ],
+      [
+        "object_type",
+        "VARCHAR(191)",
+        "Jenis objek",
+        false,
+        null
+      ],
+      [
+        "object_id",
+        "BIGINT UNSIGNED",
+        "ID objek",
+        true,
+        null
+      ],
+      [
+        "correlation_id",
+        "VARCHAR(191)",
+        "ID transaksi/request",
+        false,
+        null
+      ],
+      [
+        "changes",
+        "JSON",
+        "Perubahan tersanitasi",
+        true,
+        null
+      ],
+      [
+        "occurred_at",
+        "DATETIME(6)",
+        "Waktu UTC",
+        false,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "actor_user_id"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_id"
+        ],
+        "organizational_units",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [],
+    "idx": [
+      [
+        "unit_id",
+        "occurred_at"
+      ],
+      [
+        "object_type",
+        "object_id"
+      ],
+      [
+        "correlation_id"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  },
+  "notifications": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Notifikasi internal idempotent per kejadian dan penerima; email dapat ditambahkan via outbox.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "recipient_user_id",
+        "BIGINT UNSIGNED",
+        "Penerima",
+        false,
+        null
+      ],
+      [
+        "unit_period_id",
+        "BIGINT UNSIGNED",
+        "Konteks",
+        true,
+        null
+      ],
+      [
+        "event_key",
+        "VARCHAR(191)",
+        "Kunci event",
+        false,
+        null
+      ],
+      [
+        "type",
+        "VARCHAR(191)",
+        "Jenis notifikasi",
+        false,
+        null
+      ],
+      [
+        "payload",
+        "JSON",
+        "Data minimal",
+        false,
+        null
+      ],
+      [
+        "read_at",
+        "DATETIME(6)",
+        "Waktu baca",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [
+      [
+        [
+          "recipient_user_id"
+        ],
+        "users",
+        [
+          "id"
+        ]
+      ],
+      [
+        [
+          "unit_period_id"
+        ],
+        "unit_periods",
+        [
+          "id"
+        ]
+      ]
+    ],
+    "unique": [
+      [
+        "recipient_user_id",
+        "event_key"
+      ]
+    ],
+    "idx": [
+      [
+        "recipient_user_id",
+        "read_at",
+        "created_at"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  },
+  "outbox_events": {
+    "group": "06 Persetujuan, pelaporan dan audit",
+    "desc": "Event setelah commit untuk job, notifikasi, email; retry idempotent.",
+    "cols": [
+      [
+        "id",
+        "BIGINT UNSIGNED",
+        "Identitas internal; auto increment",
+        false,
+        null
+      ],
+      [
+        "event_key",
+        "VARCHAR(191)",
+        "Kunci event",
+        false,
+        null
+      ],
+      [
+        "event_type",
+        "VARCHAR(191)",
+        "Jenis",
+        false,
+        null
+      ],
+      [
+        "payload",
+        "JSON",
+        "Data minimum tanpa secret",
+        false,
+        null
+      ],
+      [
+        "status",
+        "ENUM('PENDING','PROCESSING','DONE','FAILED')",
+        "Status",
+        false,
+        null
+      ],
+      [
+        "available_at",
+        "DATETIME(6)",
+        "Jadwal proses",
+        false,
+        null
+      ],
+      [
+        "attempts",
+        "INT UNSIGNED",
+        "Jumlah percobaan",
+        false,
+        "0"
+      ],
+      [
+        "processed_at",
+        "DATETIME(6)",
+        "Waktu selesai",
+        true,
+        null
+      ],
+      [
+        "created_at",
+        "DATETIME(6)",
+        "Waktu pembuatan UTC",
+        false,
+        "CURRENT_TIMESTAMP(6)"
+      ],
+      [
+        "updated_at",
+        "DATETIME(6)",
+        "Waktu perubahan metadata UTC",
+        false,
+        "CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)"
+      ]
+    ],
+    "fks": [],
+    "unique": [
+      [
+        "event_key"
+      ]
+    ],
+    "idx": [
+      [
+        "status",
+        "available_at"
+      ]
+    ],
+    "checks": [],
+    "gen": []
+  }
+}
