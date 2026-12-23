@@ -23,8 +23,8 @@
 <body>
 <header>
     <div><strong>SI-PRODI</strong><br><small>Universitas Mega Buana Palopo</small></div>
-    <div class="inline"><span>{{ auth()->user()->name }}</span><a href="{{ route('workspace.index') }}">Ruang kerja</a><a href="{{ route('workspace.periods.index') }}">Periode akademik</a><a href="{{ route('workspace.academic.index') }}">Data akademik</a><a href="{{ route('workspace.planning.index') }}">Usulan program kerja</a><a href="{{ route('workspace.review.index') }}">Review &amp; notifikasi</a><a href="{{ route('filament.admin.pages.dashboard') }}">Panel Filament</a>
-        <form method="post" action="{{ route('filament.admin.auth.logout') }}">@csrf<button class="secondary" type="submit">Keluar</button></form>
+    <div class="inline"><span>{{ auth()->user()->name }}</span><a href="{{ route('workspace.index') }}">Ruang kerja</a><a href="{{ route('workspace.periods.index') }}">Periode akademik</a><a href="{{ route('workspace.academic.index') }}">Data akademik</a><a href="{{ route('workspace.planning.index') }}">Usulan program kerja</a><a href="{{ route('workspace.review.index') }}">Review &amp; notifikasi</a>
+        <form method="post" action="{{ route('auth.logout') }}">@csrf<button class="secondary" type="submit">Keluar</button></form>
     </div>
 </header>
 <main>

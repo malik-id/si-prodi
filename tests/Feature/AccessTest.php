@@ -17,7 +17,6 @@ use App\Services\Access\AccessResolver;
 use App\Services\Organization\OrganizationService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\AccessCatalogSeeder;
-use Filament\Panel;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -121,19 +120,20 @@ class AccessTest extends TestCase
 
     public function test_guest_and_unassigned_user_cannot_access_workspace(): void
     {
-        $this->get('/workspace')->assertRedirect(route('filament.admin.auth.login'));
+        $this->get('/workspace')->assertRedirect(route('auth.login'));
         $unassigned = User::factory()->create();
 
         $this->actingAs($unassigned)->get('/workspace')->assertForbidden();
         $this->get('/admin')->assertForbidden();
-        $this->assertFalse($unassigned->canAccessPanel(Panel::make()->id('admin')));
+        $this->assertFalse($unassigned->canUseWorkspace());
     }
 
     public function test_head_of_program_cannot_access_other_program_directly(): void
     {
         $head = $this->account(RoleCode::HeadOfProgram, $this->inf, 'head');
         $assignment = $this->assignment($head);
-        $this->actingAs($head)->get('/admin')->assertOk();
+        $this->actingAs($head)->get('/admin')->assertRedirect(route('workspace.index'));
+        $this->get('/workspace')->assertOk();
         $this->post('/workspace/context', ['assignment_id' => $assignment->id])->assertRedirect(route('workspace.index'));
         $this->get('/workspace')->assertOk()->assertSee('Informatika Uji')->assertDontSee('Sistem Informasi Uji');
         $this->get('/workspace/units/'.$this->inf->id)->assertOk();
@@ -338,6 +338,33 @@ class AccessTest extends TestCase
         $audit = AuditLog::query()->where('actor_user_id', $this->admin->id)->get()->toJson();
         $this->assertStringNotContainsString('FixturePassword12', $audit);
         $this->assertStringNotContainsString('new@example.test', $audit);
+    }
+
+    public function test_native_login_logout_clear_context_and_require_active_mandate(): void
+    {
+        $this->withSession(['siprodi.assignment_id' => $this->context, 'siprodi.unit_period_id' => 999]);
+        $this->post('/admin/login', ['email' => $this->admin->email, 'password' => 'FixturePassword12'])->assertRedirect(route('workspace.index'))
+            ->assertSessionMissing('siprodi.assignment_id')->assertSessionMissing('siprodi.unit_period_id');
+        $this->assertAuthenticatedAs($this->admin);
+        $this->get('/admin')->assertRedirect(route('workspace.index'));
+        $this->get('/workspace')->assertOk();
+        $this->post('/admin/logout')->assertRedirect(route('home'));
+        $this->assertGuest();
+        $this->get('/workspace')->assertRedirect(route('auth.login'));
+    }
+
+    public function test_native_login_denies_unassigned_and_throttles_failed_attempts(): void
+    {
+        $unassigned = User::factory()->create(['active' => true, 'password' => 'FixturePassword12']);
+        $this->post('/admin/login', ['email' => $unassigned->email, 'password' => 'FixturePassword12'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/admin/login', ['email' => $this->admin->email, 'password' => 'WrongFixturePassword1'])->assertSessionHasErrors('email');
+        }
+
+        $this->post('/admin/login', ['email' => $this->admin->email, 'password' => 'FixturePassword12'])->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 
     public function test_login_failure_and_logout_audit_never_capture_credentials(): void
