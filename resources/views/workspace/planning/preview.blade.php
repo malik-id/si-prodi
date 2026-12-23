@@ -12,6 +12,7 @@
     @if($snapshot)<p>Snapshot pengajuan · cut-off {{ \Carbon\CarbonImmutable::parse($snapshot['cutoff_at'], 'UTC')->timezone(config('siprodi.display_timezone'))->format('d/m/Y H:i:s') }} WITA @if($snapshot['late_submission']) · Terlambat (pilot) @endif</p><p>Pengaju: {{ $snapshot['submitter_name'] }}</p>@endif
     <p class="sub">Template #{{ $version->template_version_id }} · {{ $templateConfig['note'] ?? 'Template belum ditetapkan.' }}</p>
 </section>
+@include('workspace.planning.addendum-summary')
 @foreach($templateConfig['sections'] ?? [] as $section)
     <section class="card">
         <h2>{{ $loop->iteration }}. {{ $section['label'] }}</h2>

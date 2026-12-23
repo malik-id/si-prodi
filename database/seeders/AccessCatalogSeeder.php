@@ -90,6 +90,7 @@ class AccessCatalogSeeder extends Seeder
 
                 if ($roleCode === RoleCode::HeadOfProgram) {
                     $this->grant($role, 'plan.submit', PermissionScope::Self);
+                    $this->grant($role, 'plan.revise', PermissionScope::Self);
                 }
 
                 if ($roleCode === RoleCode::Dean) {

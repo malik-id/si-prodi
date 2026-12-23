@@ -50,3 +50,6 @@ Open Review & Notifikasi as Dean after Kaprodi submits; start review; prepare Wo
 ## Validation
 
 CI installs Python 3.13 and renderer dependencies, runs py_compile plus 141 previous tests and 3 new workflow tests (144 planned). Real renderer integration test (not mocked): both format signatures, TOC XML, content hashes, idempotent prepare, HTTP download/cross-scope denial, wrong fingerprint/unchecked QA/tampering denied, first baseline+active pointers, notification, duplicate approval and immutable final. Additional tests cover missing renderer, retries, wrong status and revoked mandate. Verify exact final CI result before merge. M2c must implement authorization and supersession of previous approved version without replacing original baseline; M3 may only execute authorized plan.
+
+## M2c update
+M2b.2 CI 51245200873 passed 144 tests (1107 assertions), and PR #8 merged. See [M2c Addendum](M2C_ADDENDUM.md) for the next slice's authorized version replacement; subject to its own CI gate.

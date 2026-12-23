@@ -22,11 +22,15 @@ class ProposalSnapshot
             ->where(fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $instant))->sole();
         $summary = $this->academic->summary($actor, $context, $unit->academicPeriod, $unit->id, $at);
         $version = $plan['version'];
+        $addendum = $plan['addendum'] ?? null;
         $payload = [
             'schema_version' => 1,
             'document_id' => $version->document_id,
             'version_id' => $version->id,
             'version_no' => $version->version_no,
+            'version_kind' => $version->version_kind,
+            'parent_version_id' => $version->parent_version_id,
+            'addendum' => $addendum,
             'unit_period_id' => $unit->id,
             'unit_name' => $unit->unit->name,
             'unit_code' => $unit->unit->code,
@@ -51,6 +55,8 @@ class ProposalSnapshot
 
         return DB::table('document_snapshots')->insertGetId([
             'document_version_id' => $version->id,
+            'baseline_version_id' => $addendum['baseline_version_id'] ?? null,
+            'plan_version_id' => $addendum['source_version_id'] ?? null,
             'cutoff_at' => $instant,
             'schema_version' => 1,
             'payload' => $canonical,
@@ -72,7 +78,10 @@ class ProposalSnapshot
             || ($payload['schema_version'] ?? null) !== 1
             || ($payload['document_id'] ?? null) !== $version->document_id
             || ($payload['version_id'] ?? null) !== $version->id
-            || ($payload['unit_period_id'] ?? null) !== $unit->id) {
+            || ($payload['unit_period_id'] ?? null) !== $unit->id
+            || ($payload['addendum']['request_id'] ?? null) !== $version->addendum_request_id
+            || ($payload['addendum']['baseline_version_id'] ?? null) !== $record->baseline_version_id
+            || ($payload['addendum']['source_version_id'] ?? null) !== $record->plan_version_id) {
             $this->reject();
         }
 

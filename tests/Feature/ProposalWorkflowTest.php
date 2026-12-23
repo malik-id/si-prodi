@@ -14,6 +14,7 @@ use App\Services\Organization\OrganizationService;
 use App\Services\Periods\PeriodAdministration;
 use App\Services\Planning\PlanningCatalog;
 use App\Services\Planning\PlanningService;
+use App\Services\Planning\ProposalAddendum;
 use App\Services\Planning\ProposalArtifacts;
 use App\Services\Planning\ProposalSnapshot;
 use App\Services\Planning\ProposalWorkflow;
@@ -482,6 +483,225 @@ class ProposalWorkflowTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
+    }
+
+    public function test_addendum_authorization_revision_and_approval_preserve_baseline_and_archive(): void
+    {
+        $baseline = $this->approvedPlan(true);
+        $original = app(ProposalSnapshot::class)->read($baseline, $this->infPeriod);
+        $originalPair = app(ProposalArtifacts::class)->verifiedPair($baseline, $this->infPeriod);
+        $sourceHash = DB::table('document_snapshots')->where('document_version_id', $baseline->id)->value('sha256');
+        $addenda = app(ProposalAddendum::class);
+        $requestId = $addenda->request($this->head, $this->headContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Penyesuaian kegiatan semester.');
+        $this->assertDatabaseHas('authorization_requests', ['id' => $requestId, 'status' => 'PENDING', 'document_version_id' => $baseline->id]);
+        $this->assertDatabaseHas('notifications', ['recipient_user_id' => $this->dean->id, 'type' => 'PROPOSAL_ADDENDUM_REQUESTED']);
+
+        $this->actingAs($this->dean)->withSession(['siprodi.assignment_id' => $this->deanContext]);
+        $route = '/workspace/review/'.$this->infPeriod->id.'/'.$baseline->id;
+        $this->get($route)->assertOk()->assertSee('Otorisasi pembuatan draft addendum');
+        $this->post($route.'/addendum/'.$requestId, [
+            'lock_version' => $baseline->lock_version, 'decision' => 'authorize', 'note' => 'Boleh menyiapkan perubahan.',
+        ])->assertRedirect();
+
+        $draft = DB::table('document_versions')->where('document_id', $baseline->document_id)->where('status', 'DRAFT')->sole();
+        $this->assertSame('ADDENDUM', $draft->version_kind);
+        $this->assertSame($requestId, $draft->addendum_request_id);
+        $this->assertSame($baseline->id, $draft->parent_version_id);
+        $this->assertDatabaseHas('authorization_requests', ['id' => $requestId, 'status' => 'CONSUMED']);
+        $this->assertSame('APPROVED', $this->fresh($baseline->id)->status);
+        $this->assertSame($baseline->id, DB::table('documents')->where('id', $baseline->document_id)->value('active_version_id'));
+        $this->assertSame(2, DB::table('work_programs')->count());
+
+        $view = $this->plans->preview($this->head, $this->headContext, $this->infPeriod);
+        $this->assertSame([], $view['addendum']['changes']);
+        $this->assertContains('Addendum belum memiliki perubahan substantif terhadap versi aktif.', $view['issues']);
+
+        $first = $view['programs']->firstWhere('code', 'PK-01');
+        $second = $view['programs']->firstWhere('code', 'PK-02');
+        $pic = $first->pics->first()->user_id;
+        $this->plans->removeProgram($this->operator, $this->operatorContext, $this->infPeriod->id, $draft->id, 0, $first->work_program_id, 'Kegiatan tidak lagi relevan.');
+        $this->plans->saveProgram($this->operator, $this->operatorContext, $this->infPeriod->id, $draft->id, 1, $second->work_program_id, $this->program([
+            ...$this->programDetails($pic), 'code' => 'PK-02', 'title' => 'Program Kedua Direvisi',
+        ]));
+        $this->plans->saveProgram($this->operator, $this->operatorContext, $this->infPeriod->id, $draft->id, 2, null, $this->program([
+            ...$this->programDetails($pic), 'code' => 'PK-03', 'title' => 'Program Tambahan',
+        ]));
+        $view = $this->plans->preview($this->head, $this->headContext, $this->infPeriod);
+        $this->assertSame([], $view['issues']);
+        $this->assertSame(2, $view['addendum']['baseline_count']);
+        $this->assertSame(2, $view['addendum']['proposed_count']);
+        $this->assertSame(['REMOVED', 'MODIFIED', 'ADDED'], array_column($view['addendum']['changes'], 'type'));
+        $this->assertSame('Kegiatan tidak lagi relevan.', $view['addendum']['changes'][0]['removal_reason']);
+        $this->assertFalse($view['addendum']['changes'][2]['in_baseline']);
+        $this->submit($this->fresh($draft->id));
+        $this->decision($this->fresh($draft->id), 'revise', 'Periksa kembali rencana.');
+        $old = $this->fresh($draft->id);
+        $nextId = $this->workflow->revise($this->operator, $this->operatorContext, $this->infPeriod->id, $old->id, $old->lock_version);
+        $next = $this->fresh($nextId);
+        $this->assertSame($old->id, $next->parent_version_id);
+        $this->assertSame($requestId, $next->addendum_request_id);
+        $this->assertSame('ADDENDUM', $next->version_kind);
+        $this->assertSame('APPROVED', $this->fresh($baseline->id)->status);
+
+        $this->submit($next);
+        $this->decision($this->fresh($next->id), 'start');
+        $review = $this->fresh($next->id);
+        $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
+        $pair = app(ProposalArtifacts::class)->verifiedPair($review, $this->infPeriod);
+        $artifact = DB::table('report_artifacts')->where('snapshot_id', DB::table('document_snapshots')->where('document_version_id', $review->id)->value('id'))->where('format', 'DOCX')->sole();
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(Storage::disk('private')->path($artifact->storage_key), ZipArchive::RDONLY));
+        try {
+            $xml = $zip->getFromName('word/document.xml');
+            $this->assertStringContainsString('ADDENDUM', $xml);
+            $this->assertStringContainsString('Kegiatan tidak lagi relevan.', $xml);
+        } finally {
+            $zip->close();
+        }
+
+        $this->workflow->review($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version, 'approve', 'Perubahan layak.', $pair['token'], true);
+        $document = DB::table('documents')->find($baseline->document_id);
+        $this->assertSame($baseline->id, $document->baseline_version_id);
+        $this->assertSame($review->id, $document->active_version_id);
+        $this->assertSame('SUPERSEDED', $this->fresh($baseline->id)->status);
+        $this->assertSame('APPROVED', $this->fresh($review->id)->status);
+        $this->assertSame(1, DB::table('document_versions')->where('document_id', $document->id)->where('status', 'APPROVED')->count());
+        $this->assertSame($sourceHash, DB::table('document_snapshots')->where('document_version_id', $baseline->id)->value('sha256'));
+        $this->assertSame($original, app(ProposalSnapshot::class)->read($this->fresh($baseline->id), $this->infPeriod));
+        $this->assertSame($originalPair['token'], app(ProposalArtifacts::class)->verifiedPair($this->fresh($baseline->id), $this->infPeriod)['token']);
+        $this->assertDatabaseHas('document_events', ['document_version_id' => $baseline->id, 'event_type' => 'SUPERSEDED']);
+        $this->assertDatabaseHas('document_snapshots', ['document_version_id' => $review->id, 'baseline_version_id' => $baseline->id, 'plan_version_id' => $baseline->id]);
+        $this->get($route.'/artifacts/pdf')->assertOk()->assertContent($originalPair['files']['PDF']);
+    }
+
+    public function test_addendum_request_rejects_wrong_actor_duplicate_and_self_authorization(): void
+    {
+        $baseline = $this->approvedPlan();
+        $addenda = app(ProposalAddendum::class);
+        try {
+            $addenda->request($this->operator, $this->operatorContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Bukan Kaprodi.');
+            $this->fail('Admin Prodi requested addendum.');
+        } catch (AuthorizationException $exception) {
+            $this->assertSame(0, DB::table('authorization_requests')->where('request_type', 'ADDENDUM')->count());
+        }
+
+        $requestId = $addenda->request($this->head, $this->headContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Perlu perubahan.');
+        try {
+            $addenda->request($this->head, $this->headContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Permohonan ganda.');
+            $this->fail('Duplicate addendum request.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(1, DB::table('authorization_requests')->where('request_type', 'ADDENDUM')->count());
+        }
+
+        $mandate = $this->accounts->grant($this->admin, $this->context, $this->head->id, $this->faculty->id, RoleCode::Dean);
+        try {
+            $addenda->decide($this->head, $mandate->id, $this->infPeriod->id, $baseline->id, $baseline->lock_version, $requestId, true, 'Otorisasi sendiri.');
+            $this->fail('Self authorization accepted.');
+        } catch (AuthorizationException $exception) {
+            $this->assertDatabaseHas('authorization_requests', ['id' => $requestId, 'status' => 'PENDING']);
+        }
+
+        $other = $this->account(RoleCode::HeadOfProgram, $this->si, 'other-addendum');
+        $this->expectException(AuthorizationException::class);
+        $addenda->request($other, $this->assignment($other)->id, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Di luar cakupan.');
+    }
+
+    public function test_rejected_authorization_creates_no_draft_and_can_request_again(): void
+    {
+        $baseline = $this->approvedPlan();
+        $addenda = app(ProposalAddendum::class);
+        $id = $addenda->request($this->head, $this->headContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Perubahan pertama.');
+        $this->assertNull($addenda->decide($this->dean, $this->deanContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, $id, false, 'Belum cukup alasan.'));
+        $this->assertDatabaseHas('authorization_requests', ['id' => $id, 'status' => 'REJECTED']);
+        $this->assertSame(1, DB::table('document_versions')->count());
+        $this->assertSame('APPROVED', $this->fresh($baseline->id)->status);
+        $next = $addenda->request($this->head, $this->headContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Alasan diperbarui.');
+        $this->assertNotSame($id, $next);
+        $this->expectException(ValidationException::class);
+        $addenda->decide($this->dean, $this->deanContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, $id, true, 'Keputusan ulang.');
+    }
+
+    public function test_addendum_requires_substantive_change_and_reason_for_removal(): void
+    {
+        $baseline = $this->approvedPlan();
+        $draft = $this->authorizedAddendum($baseline);
+
+        try {
+            $this->submit($draft);
+            $this->fail('Unchanged addendum submitted.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('DRAFT', $this->fresh($draft->id)->status);
+        }
+
+        $program = DB::table('work_programs')->sole();
+        try {
+            $this->plans->removeProgram($this->operator, $this->operatorContext, $this->infPeriod->id, $draft->id, 0, $program->id);
+            $this->fail('Removal without reason accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertDatabaseHas('work_program_versions', ['document_version_id' => $draft->id, 'disposition' => 'INCLUDED']);
+        }
+
+        $this->expectException(ValidationException::class);
+        app(ProposalAddendum::class)->request($this->head, $this->headContext, $this->infPeriod->id, $baseline->id, $baseline->lock_version, 'Masih ada draft.');
+    }
+
+    public function test_rejected_addendum_keeps_old_active_and_next_request_uses_new_version_number(): void
+    {
+        $baseline = $this->approvedPlan();
+        $draft = $this->authorizedAddendum($baseline);
+        $this->plans->narrative($this->operator, $this->operatorContext, $this->infPeriod->id, $draft->id, 0, [...$this->narrative(), 'closing' => 'Penutup perubahan.']);
+        $this->submit($this->fresh($draft->id));
+        $this->decision($this->fresh($draft->id), 'start');
+        $this->decision($this->fresh($draft->id), 'reject', 'Perubahan belum layak.');
+        $this->assertSame('APPROVED', $this->fresh($baseline->id)->status);
+        $this->assertSame($baseline->id, DB::table('documents')->where('id', $baseline->document_id)->value('active_version_id'));
+
+        $next = $this->authorizedAddendum($baseline);
+        $this->assertSame($draft->version_no + 1, $next->version_no);
+        $this->assertSame($baseline->id, $next->parent_version_id);
+        $this->assertNotSame($draft->addendum_request_id, $next->addendum_request_id);
+    }
+
+    private function programDetails(int $pic): array
+    {
+        return [
+            'schedules' => [['start_date' => '2026-09-01', 'end_date' => '2026-09-02']],
+            'targets' => [['label' => 'Dokumen', 'target_value' => '2', 'unit' => 'dokumen']],
+            'pics' => [['user_id' => $pic, 'unit_period_id' => $this->infPeriod->id, 'responsibility' => 'Koordinasi']],
+        ];
+    }
+
+    private function approvedPlan(bool $second = false): stdClass
+    {
+        Storage::fake('private');
+        $this->configure();
+        $draft = $this->completeDraft();
+
+        if ($second) {
+            $pic = DB::table('program_pic_assignments')->sole()->user_id;
+            $this->plans->saveProgram($this->operator, $this->operatorContext, $this->infPeriod->id, $draft->id, $draft->lock_version, null, $this->program([
+                ...$this->programDetails($pic), 'code' => 'PK-02', 'title' => 'Program Kedua',
+            ]));
+            $draft = $this->fresh($draft->id);
+        }
+
+        $this->submit($draft);
+        $this->decision($this->fresh($draft->id), 'start');
+        $review = $this->fresh($draft->id);
+        $this->workflow->prepareArtifacts($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version);
+        $pair = app(ProposalArtifacts::class)->verifiedPair($review, $this->infPeriod);
+        $this->workflow->review($this->dean, $this->deanContext, $this->infPeriod->id, $review->id, $review->lock_version, 'approve', 'Baseline pilot layak.', $pair['token'], true);
+
+        return $this->fresh($review->id);
+    }
+
+    private function authorizedAddendum(stdClass $source): stdClass
+    {
+        $addenda = app(ProposalAddendum::class);
+        $id = $addenda->request($this->head, $this->headContext, $this->infPeriod->id, $source->id, $source->lock_version, 'Perlu perubahan rencana.');
+        $next = $addenda->decide($this->dean, $this->deanContext, $this->infPeriod->id, $source->id, $source->lock_version, $id, true, 'Boleh menyiapkan perubahan.');
+
+        return $this->fresh($next);
     }
 
     private function configure(): void

@@ -10,6 +10,7 @@ use App\Models\UserRoleAssignment;
 use App\Services\Access\AccessResolver;
 use App\Services\Periods\PeriodAccess;
 use App\Services\Planning\PlanningService;
+use App\Services\Planning\ProposalAddendum;
 use App\Services\Planning\ProposalArtifacts;
 use App\Services\Planning\ProposalWorkflow;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ class ProposalReviewController extends Controller
         private PlanningService $plans,
         private ProposalWorkflow $workflow,
         private ProposalArtifacts $artifacts,
+        private ProposalAddendum $addenda,
     ) {}
 
     public function index(Request $request): View
@@ -90,7 +92,33 @@ class ProposalReviewController extends Controller
         $configured = $this->workflow->definition($unit) !== null;
         $artifactStatus = in_array($record->status, ['IN_REVIEW', 'APPROVED', 'SUPERSEDED'], true) ? $this->artifacts->status($record, $unit) : null;
 
-        return view('workspace.review.show', [...$plan, ...compact('unit', 'history', 'events', 'step', 'configured', 'canSubmit', 'canReview', 'canDecide', 'canRevise', 'artifactStatus')]);
+        $requests = DB::table('authorization_requests')->where('unit_period_id', $unit->id)
+            ->where('request_type', 'ADDENDUM')->where('document_version_id', $record->id)->orderByDesc('id')->get();
+        $pending = $requests->firstWhere('status', 'PENDING');
+        $sourceActive = $record->status === 'APPROVED' && $plan['document']->active_version_id === $record->id;
+        $idle = $sourceActive && $this->addenda->idle($plan['document']);
+        $canRequestAddendum = $open && $idle && ! $pending && $this->addenda->mayRequest($request->user(), $context->id, $unit);
+        $canDecideAddendum = $open && $idle && $pending && $this->addenda->mayDecide($request->user(), $context->id, $unit, $pending->requested_by);
+
+        return view('workspace.review.show', [...$plan, ...compact('unit', 'history', 'events', 'step', 'configured', 'canSubmit', 'canReview', 'canDecide', 'canRevise', 'artifactStatus', 'requests', 'pending', 'sourceActive', 'canRequestAddendum', 'canDecideAddendum')]);
+    }
+
+    public function requestAddendum(Request $request, int $unitPeriod, int $version): RedirectResponse
+    {
+        $context = $this->context($request);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:4000']]);
+        $this->addenda->request($request->user(), $context->id, $unitPeriod, $version, $this->expected($request), $data['reason']);
+
+        return $this->back($unitPeriod, $version, 'Permohonan addendum tercatat; versi aktif tetap berlaku.');
+    }
+
+    public function decideAddendum(Request $request, int $unitPeriod, int $version, int $authorization): RedirectResponse
+    {
+        $context = $this->context($request);
+        $data = $request->validate(['decision' => ['required', 'in:authorize,reject'], 'note' => ['required', 'string', 'min:3', 'max:4000']]);
+        $next = $this->addenda->decide($request->user(), $context->id, $unitPeriod, $version, $this->expected($request), $authorization, $data['decision'] === 'authorize', $data['note']);
+
+        return $this->back($unitPeriod, $next ?? $version, $next ? 'Otorisasi digunakan untuk membuat draft addendum; belum disahkan.' : 'Permohonan addendum ditolak.');
     }
 
     public function configure(Request $request, int $root, int $unitPeriod): RedirectResponse
