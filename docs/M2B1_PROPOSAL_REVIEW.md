@@ -34,3 +34,6 @@ Use only localhost development database. Ensure open periods, prodi Kaprodi/Admi
 ## Validation
 
 19 new ProposalWorkflowTest scenarios plus 122 prior tests. Covers explicit config, incomplete and unconfigured submission, unauthorized admin, snapshot creation and stable preview, duplicate submission, missing/revoked reviewer, comment/revise/reject, copy-on-write and re-submit, final approval block, self-review, faculty policy block, stale decision, tamper and HTTP scope/notification. Verify actual CI on exact commit before merge. Mandatory next gate: artifact generation and validation, final decision transaction, concurrent approval tests, formal policy and production security review.
+
+## M2b.2 update
+See [M2b.2 Export & Approval](M2B2_EXPORT_APPROVAL.md). M2b.1 final CI 51243845147 passed 141 tests (1051 assertions); PR #7 merged. Final approval limitation is addressed in the next development slice subject to its CI gate.

@@ -60,4 +60,6 @@ Route::middleware(EnsureWorkspaceAccess::class)->prefix('workspace')->name('work
     Route::post('/review/{unitPeriod}/{version}/decision', [ProposalReviewController::class, 'review'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.decision');
     Route::post('/review/{unitPeriod}/{version}/revise', [ProposalReviewController::class, 'revise'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.revise');
     Route::post('/review/notifications/{notification}/open', [ProposalReviewController::class, 'notification'])->whereNumber('notification')->name('review.notification');
+    Route::post('/review/{unitPeriod}/{version}/artifacts', [ProposalReviewController::class, 'prepare'])->whereNumber('unitPeriod')->whereNumber('version')->name('review.prepare');
+    Route::get('/review/{unitPeriod}/{version}/artifacts/{format}', [ProposalReviewController::class, 'download'])->whereNumber('unitPeriod')->whereNumber('version')->whereIn('format', ['docx', 'pdf'])->name('review.download');
 });

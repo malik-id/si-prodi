@@ -4,7 +4,7 @@
 <a href="{{ route('workspace.review.index') }}">← Review dan notifikasi</a>
 <h1>Review Usulan</h1><p>{{ $snapshot['unit_name'] ?? $unit->unit->name }} · {{ $snapshot['period_label'] ?? $unit->academicPeriod->label() }} · Versi {{ $version->version_no }}</p>
 <section class="card"><h2>{{ $version->status }}</h2>
-    <p class="sub">Pilot lokal. Pengesahan final belum tersedia; DOCX dan PDF harus tervalidasi sebelum persetujuan.</p>
+    <p class="sub">Pilot lokal. Pengesahan internal prodi memerlukan dua berkas tervalidasi dan pemeriksaan Dekan; bukan tanda tangan elektronik resmi.</p>
     <a class="button" href="{{ route('workspace.planning.preview',[$unit->id,$version->id]) }}">Pratinjau versi ini</a>
     @if($snapshot)<p>Snapshot terkunci · Cut-off UTC {{ $snapshot['cutoff_at'] }} @if($snapshot['late_submission']) · Pengajuan lewat tenggat (pilot) @endif</p>@endif
     @if($issues)<ul>@foreach($issues as $issue)<li>{{ $issue }}</li>@endforeach</ul>@endif
@@ -26,6 +26,34 @@
     @if($canRevise)<form method="post" action="{{ route('workspace.review.revise',[$unit->id,$version->id]) }}">@csrf<input type="hidden" name="lock_version" value="{{ $version->lock_version }}"><button type="submit">Buat draft revisi dari snapshot</button></form>@endif
     <a href="{{ route('workspace.planning.show',$unit->id) }}">Kembali ke ruang kerja usulan terbaru</a>
 </section>
+@if($artifactStatus)
+<section class="card"><h2>Word dan PDF dari snapshot</h2>
+    <p class="sub">Kandidat final baru menjadi arsip sah internal setelah versi APPROVED. Berkas tidak memuat klaim tanda tangan atau persetujuan sebelum keputusan tercatat.</p>
+    @if($artifactStatus['rows']->isNotEmpty())
+    <div class="table-wrap"><table><thead><tr><th>Format</th><th>Status</th><th>Percobaan</th><th>Hash SHA-256</th></tr></thead><tbody>
+    @foreach($artifactStatus['rows'] as $artifact)<tr><td>{{ $artifact->format }}</td><td>{{ $artifact->status }}</td><td>{{ $artifact->attempts }}</td><td style="overflow-wrap:anywhere">{{ $artifact->sha256 ?? '—' }}</td></tr>@endforeach
+    </tbody></table></div>
+    @endif
+    @if($artifactStatus['error'])<p class="alert">{{ $artifactStatus['error'] }}</p>@endif
+    @if($artifactStatus['token'])
+        <div class="inline"><a class="button" href="{{ route('workspace.review.download',[$unit->id,$version->id,'docx']) }}">Unduh Word</a><a class="button" href="{{ route('workspace.review.download',[$unit->id,$version->id,'pdf']) }}">Unduh PDF</a></div>
+        @if($canDecide && $version->status === 'IN_REVIEW')
+            <form method="post" action="{{ route('workspace.review.decision',[$unit->id,$version->id]) }}" onsubmit="return confirm('Sahkan versi ini sebagai baseline awal program kerja pilot?')">@csrf
+                <input type="hidden" name="lock_version" value="{{ $version->lock_version }}">
+                <input type="hidden" name="action" value="approve">
+                <input type="hidden" name="artifact_token" value="{{ $artifactStatus['token'] }}">
+                <label><input type="checkbox" name="qa_reviewed" value="1" style="width:auto" required> Saya telah memeriksa seluruh halaman PDF dan Word ini, termasuk isi, tabel, daftar isi dan penomoran, dan menyatakan layak.</label>
+                <label>Catatan pengesahan<textarea name="note" rows="3" required minlength="3" maxlength="4000"></textarea></label>
+                <button type="submit">Sahkan usulan sebagai baseline pilot</button>
+            </form>
+        @endif
+    @elseif($canDecide && $version->status === 'IN_REVIEW' && !$artifactStatus['error'])
+        <form method="post" action="{{ route('workspace.review.prepare',[$unit->id,$version->id]) }}">@csrf<input type="hidden" name="lock_version" value="{{ $version->lock_version }}"><button type="submit">Siapkan Word dan PDF / ulangi render</button></form>
+        <p class="sub">Render sinkron lokal; jika percobaan terputus, status RUNNING dapat diulang setelah 5 menit. Maksimum 50 halaman.</p>
+    @endif
+    @if($version->status === 'APPROVED')<p class="alert ok">Versi disahkan pada {{ $version->approved_at }} UTC. Baseline: #{{ $document->baseline_version_id }} · Aktif: #{{ $document->active_version_id }}.</p>@endif
+</section>
+@endif
 <section class="card"><h2>Riwayat versi</h2><ul>@foreach($history as $item)<li><a href="{{ route('workspace.review.show',[$unit->id,$item->id]) }}">Versi {{ $item->version_no }} · {{ $item->status }}</a>@if($item->id === $version->id) (dipilih) @endif</li>@endforeach</ul></section>
 <section class="card"><h2>Log tindakan versi ini</h2><div class="table-wrap"><table><thead><tr><th>Waktu (UTC)</th><th>Tindakan</th><th>Status</th><th>Mandat aktor</th><th>Catatan</th></tr></thead><tbody>
 @forelse($events as $event)<tr><td>{{ $event->occurred_at }}</td><td>{{ $event->event_type }}</td><td>{{ $event->from_status ?? '—' }} → {{ $event->to_status }}</td><td>#{{ $event->actor_assignment_id }}</td><td style="white-space:pre-wrap">{{ $event->note ?? '—' }}</td></tr>@empty<tr><td colspan="5">Belum ada tindakan.</td></tr>@endforelse

@@ -45,3 +45,8 @@ Thumbs.db
 /public/js/filament/
 /public/fonts/filament/
 /storage/framework/testing/
+
+# Local document renderer
+/.venv-renderer/
+__pycache__/
+*.pyc
